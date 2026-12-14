@@ -142,6 +142,20 @@ button.sm{padding:5px 9px;font-size:13px}
 .s-knob{fill:var(--ink)}
 .s-inner{fill:var(--paper);stroke:none}
 #wr-layout{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+[hidden]{display:none !important}
+.view{display:grid;gap:20px}
+.form{display:grid;gap:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tab{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:500}
+.tab[aria-current="page"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tab:disabled{opacity:.45}
+button.link{background:none;border:0;padding:0;color:var(--accent);font:600 14px var(--body);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+button.sm{padding:5px 9px;font-size:13px}
+.row.nowrap{flex-wrap:nowrap}
+.pill.bad{border-color:var(--dim);color:var(--dim)}
+.s-knob{fill:var(--ink)}
+.s-inner{fill:var(--paper);stroke:none}
+#wr-layout{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 </style>
 </head>
 <body>
@@ -257,6 +271,12 @@ button.sm{padding:5px 9px;font-size:13px}
           </div>
           <p class="status" id="wr-skirtnote"></p>
           <div class="fields">
+            <label for="wr-ht">Height
+              <select id="wr-ht"><option value="ceiling">Floor to ceiling, top cupboards on tall ceilings</option><option value="full">Floor to ceiling, full-height doors</option><option value="set">Set height, open above</option></select></label>
+            <label for="wr-th">Wardrobe height<span class="unit"><input type="number" id="wr-th" inputmode="numeric" min="1500" max="3000" step="10"></span></label>
+          </div>
+          <p class="status" id="wr-htnote"></p>
+          <div class="fields">
             <label for="wr-doors">Number of doors
               <select id="wr-doors"><option value="auto">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
             <label for="wr-open">Doors open with
@@ -271,7 +291,7 @@ button.sm{padding:5px 9px;font-size:13px}
             <select id="wr-method"><option value="carcass">Prebuilt carcasses, screwed in on site</option><option value="inplace">Built in place, using the walls as the back</option></select></label>
           <p class="status" id="wr-methodnote"></p>
           <label for="wr-grade">Build grade
-            <select id="wr-grade"><option value="premium">Premium: birch ply throughout</option><option value="standard">Standard: hardwood ply throughout</option><option value="budget">Budget: MR MDF carcasses, ply drawers</option><option value="mfc">White furniture board: MFC carcasses and shelves</option></select></label>
+            <select id="wr-grade"><option value="mfc">White furniture board (MFC) throughout</option><option value="mfcmdf">MFC carcasses, MR MDF shelves and drawers</option><option value="mdf">MR MDF throughout, painted inside</option><option value="standard">Hardwood ply throughout</option><option value="premium">Birch ply throughout</option></select></label>
           <p class="status" id="wr-gradenote"></p>
           <details>
             <summary>Design options</summary>
@@ -427,6 +447,11 @@ function mini(w,hl,hh,low,inner,label){
 
 /* ---------- materials by grade ---------- */
 function gradeMat(g,type){
+  if(type==="wr"){
+    if(g==="mdf")return{part:"MDF18",shelf:"MDF18",deck:"MDF18",drawer:"MDF18"};
+    if(g==="mfcmdf")return{part:"MFC",shelf:"MDF18",deck:"MDF18",drawer:"MDF18"};
+    if(g==="mfc")return{part:"MFC",shelf:"MFC",deck:"MDF18",drawer:"MFC"};
+  }
   if(g==="premium")return{part:"PLY18",car:"PLY18",rail:"PLY18",shelf:"PLY18",deck:"PLY18",drawer:"PLY18"};
   if(g==="budget")return{part:"MDF18",car:"HWP18",rail:"HWP18",shelf:"MDF18",deck:"HWP18",drawer:"HWP18"};
   if(g==="mfc")return{part:"MFC",car:"HWP18",rail:"MFC",shelf:"MFC",deck:"HWP18",drawer:type==="wr"?"MFC":"HWP18"};
@@ -588,10 +613,12 @@ US.notes=function(p){
   $("#us-gradenote").textContent=gradeNote(p.grade,"us");
 };
 function gradeNote(g,type){
-  return{premium:"Strongest and best looking inside, with clean edges that hold screws well. The most expensive option.",
-    standard:"Same sizes and strength for normal household loads at a lower sheet price. Faces are rougher, so sand and seal or paint the insides.",
-    mfc:type==="wr"?"White wipe-clean carcasses, shelves and drawers from 600 mm wide furniture boards, the usual material for fitted wardrobes. Any raised base stays in ply.":"White wipe-clean interior from 600 mm wide furniture boards. Partitions, shelves and rails in MFC; carriage end panels, bases and any raised base stay in ply. Bays are kept to 600 mm so shelves fit one board.",
-    budget:type==="wr"?"Cheapest. Carcasses and shelves in MR MDF; drawer boxes and any raised base stay in ply.":"Cheapest. Fixed partitions and shelves in MR MDF; the moving carriages and any raised base stay in ply because they take the racking and screw loads."}[g];
+  return{premium:type==="wr"?"Birch ply throughout. Strongest and best looking, but more than a wardrobe needs; it suits heavy shelving or a clear-finished interior. The most expensive option.":"Strongest and best looking inside, with clean edges that hold screws well. The most expensive option.",
+    standard:type==="wr"?"Hardwood ply throughout. Stronger than board materials and holds screws well, but costs well over furniture board. Faces are rougher, so sand and seal or paint the insides.":"Same sizes and strength for normal household loads at a lower sheet price. Faces are rougher, so sand and seal or paint the insides.",
+    mfc:type==="wr"?"White wipe-clean carcasses, shelves and drawers from 600 mm wide furniture boards: the usual material for fitted wardrobes and normally the cheapest. Any raised base deck is MR MDF.":"White wipe-clean interior from 600 mm wide furniture boards. Partitions, shelves and rails in MFC; carriage end panels, bases and any raised base stay in ply. Bays are kept to 600 mm so shelves fit one board.",
+    mdf:"Carcasses, shelves, drawers and any raised base all in 18 mm MR MDF, painted inside to match. Usually a little more than furniture board, much less than ply, and easy to paint. MDF is heavy and sags over wide spans, so wide shelves get battens.",
+    mfcmdf:"White wipe-clean carcasses from furniture board, with shelves and drawer boxes in MR MDF so they can be painted a colour. A middle option on cost.",
+    budget:"Cheapest. Fixed partitions and shelves in MR MDF; the moving carriages and any raised base stay in ply because they take the racking and screw loads."}[g];
 }
 
 US.compute=function(p){
@@ -980,14 +1007,15 @@ US.build3D=function(m,ctx){
 var LAYOUT={long:"Long hanging",double:"Double hanging",shelves:"Shelves",drawers:"Drawers and hanging",shelvesdrawers:"Drawers and shelves"};
 var LAYOUT_ORDER=["long","shelvesdrawers","double","shelves","drawers"];
 var WR={type:"wr",label:"Built-in wardrobe",short:"Wardrobe",
-  DEF:{w:2400,h:2400,d:620,skirt:"keep",skh:120,grade:"mfc",method:"carcass",doors:"auto",open:"knob",mid:"none",midh:1000,rail:70,fill:50,runner:"side",layout:[]},
+  DEF:{w:2400,h:2400,d:620,ht:"ceiling",th:2100,skirt:"keep",skh:120,grade:"mfc",method:"carcass",doors:"auto",open:"knob",mid:"none",midh:1000,rail:70,fill:50,runner:"side",layout:[]},
   stages3d:["Carcasses","Inside"],slider:"Open doors",
   titleA:"Front elevation",subA:"Doors closed",titleB:"Inside view",subB:"Doors off, showing rails, shelves and drawers"};
 
 WR.normalise=function(x){
   x=x||{};var D=WR.DEF;
   return{w:num(x.w,D.w),h:num(x.h,D.h),d:num(x.d,D.d),skirt:x.skirt==="remove"?"remove":"keep",skh:num(x.skh,D.skh),
-    grade:x.grade==null?D.grade:normGrade(x.grade),method:x.method==="inplace"?"inplace":"carcass",
+    ht:x.ht==="full"||x.ht==="set"?x.ht:"ceiling",th:clamp(num(x.th,D.th),1500,3000),
+    grade:x.grade==="budget"?"mdf":["mfc","mfcmdf","mdf","standard","premium"].indexOf(x.grade)>=0?x.grade:D.grade,method:x.method==="inplace"?"inplace":"carcass",
     doors:(x.doors==="auto"||!(Number(x.doors)>=1&&Number(x.doors)<=12))?"auto":String(R(Number(x.doors))),
     open:x.open==="push"?"push":"knob",mid:x.mid==="fit"?"fit":"none",midh:clamp(num(x.midh,D.midh),300,1800),
     rail:clamp(num(x.rail,D.rail),40,120),fill:clamp(num(x.fill,D.fill),0,150),runner:x.runner==="bottom"?"bottom":"side",
@@ -999,19 +1027,20 @@ WR.cam=function(m){var p=m.p;return{x:p.w/2,y:p.h*.45,z:p.d/2,diag:Math.hypot(p.
 
 WR.fill=function(p){
   $("#wr-sk-"+p.skirt).checked=true;
-  ["w","h","d","skh","midh","rail","fill"].forEach(function(k){$("#wr-"+k).value=p[k]});
-  ["doors","open","mid","method","grade","runner"].forEach(function(k){$("#wr-"+k).value=p[k]});
+  ["w","h","d","th","skh","midh","rail","fill"].forEach(function(k){$("#wr-"+k).value=p[k]});
+  ["ht","doors","open","mid","method","grade","runner"].forEach(function(k){$("#wr-"+k).value=p[k]});
   $("#wr-layout").innerHTML="";
 };
 WR.read=function(){
-  return{w:numIn("wr-w"),h:numIn("wr-h"),d:numIn("wr-d"),skirt:$("#wr-sk-keep").checked?"keep":"remove",skh:numIn("wr-skh"),
+  return{w:numIn("wr-w"),h:numIn("wr-h"),d:numIn("wr-d"),ht:$("#wr-ht").value,th:numIn("wr-th"),skirt:$("#wr-sk-keep").checked?"keep":"remove",skh:numIn("wr-skh"),
     grade:$("#wr-grade").value,method:$("#wr-method").value,doors:$("#wr-doors").value,open:$("#wr-open").value,
     mid:$("#wr-mid").value,midh:clamp(numIn("wr-midh")||1000,300,1800),rail:clamp(numIn("wr-rail")||70,40,120),
     fill:clamp(isNaN(numIn("wr-fill"))?50:numIn("wr-fill"),0,150),runner:$("#wr-runner").value,
     layout:$$("#wr-layout select").map(function(s){return s.value})};
 };
 WR.notes=function(p){
-  $("#wr-skh").disabled=p.skirt!=="keep";$("#wr-midh").disabled=p.mid==="none";
+  $("#wr-skh").disabled=p.skirt!=="keep";$("#wr-th").disabled=p.ht!=="set";
+  $("#wr-htnote").textContent=p.ht==="full"?"Doors run in one piece from the plinth to a 30 mm scribed filler under the ceiling. Doors are cut from 2440 mm sheets, so this works for ceilings up to "+(2440+33+(p.skirt==="keep"?p.skh+3:10))+" mm; above that it falls back to top cupboards.":p.ht==="set"?"The wardrobe stops at the height you set, with a finished top panel and open space above. Good for sloping or very high ceilings, or a lower look.":"Fills to a 30 mm scribed filler under the ceiling. Ceilings over about 2.4 m get a row of top cupboards with their own short doors.";$("#wr-midh").disabled=p.mid==="none";
   $("#wr-skirtnote").textContent=p.skirt==="keep"?"The carcasses sit on a levelled, battened base the height of the skirting, and the skirting runs across the front as the plinth. This also deals with an uneven floor.":"The carcasses stand straight on the floor, so it needs to be sound and level, and the skirting along the back wall comes off.";
   $("#wr-runnernote").textContent=p.runner==="bottom"?"Concealed runners under each drawer, soft-close. Drawer sides must be 16 to 19 mm thick, which the 18 mm boards are.":"Ball-bearing runners on the sides of each drawer. Cheapest and easy to fit; the runners show when a drawer is open.";
   $("#wr-methodnote").textContent=p.method==="inplace"?"Partitions are fixed to the floor and wall with battens, and the painted wall is the back. Least material, but every section is built in the room.":"Each section is a box with its own sides, top, bottom and back, built in the workshop, carried in and screwed together. Easier to get square and to move later.";
@@ -1048,11 +1077,18 @@ WR.compute=function(p){
   var B=p.skirt==="keep"?p.skh:0;
   if(p.skirt==="keep"&&!(p.skh>=60&&p.skh<=300))m.errors.push("Skirting height should be between 60 and 300 mm.");
   if(m.errors.length)return m;
-  var T=18,G=3,TF=30,RW=p.rail,fill=p.fill,FL=B?3:10,carcass=p.method!=="inplace";
+  var mode=p.ht,setTop=mode==="set";
+  if(setTop&&!(p.th>=1500))m.errors.push("Set a wardrobe height of at least 1500 mm.");
+  if(setTop&&p.th>p.h-30)m.errors.push("The wardrobe height must be at least 30 mm under the ceiling. For a wardrobe to the ceiling, choose a floor to ceiling option.");
+  if(m.errors.length)return m;
+  var T=18,G=3,TF=setTop?0:30,RW=p.rail,fill=p.fill,FL=B?3:10,carcass=p.method!=="inplace";
   var M=gradeMat(p.grade,"wr");m.M=M;
-  var Hc=p.h-B-TF,Hm,Ht;
+  var Hc=(setTop?p.th-T:p.h-TF)-B,Hm,Ht;
   if(Hc<1200){m.errors.push("Only "+R(Hc)+" mm of height is left for the wardrobe. Check the height and skirting.");return m}
+  var fullDoors=mode==="full";
+  if(fullDoors&&Hc-FL-G>2440){fullDoors=false;m.warnings.push("Full-height doors would be "+R(Hc-FL-G)+" mm, taller than a 2440 mm sheet, so this wardrobe uses top cupboards instead.")}
   if(Hc<=2360){Hm=Hc;Ht=0}else{Ht=Math.max(300,Hc-2100);Hm=Hc-Ht}
+  m.fullDoors=fullDoors&&Ht>0;m.setTop=setTop;
   var U=p.w-2*fill;
   if(U<400){m.errors.push("The fillers leave under 400 mm for the wardrobe. Reduce the end filler width.");return m}
   var nd,asked;
@@ -1123,10 +1159,10 @@ WR.compute=function(p){
   m.secs.forEach(function(sc){
     for(var i=0;i<sc.nd;i++){
       var x1=sc.x1+i*dw+G/2,x2=x1+dw-G,hg=sc.nd===2?(i===0?"L":"R"):(sc.k===s-1&&s>1?"R":"L");
-      var y1=B+FL,y2=Ht?B+Hm-G/2:B+Hc-G,mid=p.mid==="fit"&&p.midh-y1>2*RW+150&&y2-p.midh>2*RW+150;
+      var y1=B+FL,y2=Ht&&!m.fullDoors?B+Hm-G/2:B+Hc-G,mid=p.mid==="fit"&&p.midh-y1>2*RW+150&&y2-p.midh>2*RW+150;
       var dm={sec:sc.id,x1:x1,x2:x2,y1:y1,y2:y2,hinge:hg,mid:mid,top:false,knob:Math.min(y2-150,Math.max(y1+150,1000))};
       m.doors.push(dm);
-      if(Ht)m.doors.push({sec:sc.id,x1:x1,x2:x2,y1:B+Hm+G/2,y2:B+Hc-G,hinge:hg,mid:false,top:true,knob:B+Hm+G/2+60});
+      if(Ht&&!m.fullDoors)m.doors.push({sec:sc.id,x1:x1,x2:x2,y1:B+Hm+G/2,y2:B+Hc-G,hinge:hg,mid:false,top:true,knob:B+Hm+G/2+60});
     }
   });
   m.ntop=m.doors.filter(function(d){return d.top}).length;
@@ -1146,7 +1182,10 @@ WR.compute=function(p){
   });
   // fillers
   if(fill>0){add("Fillers","End filler",2,"MDF18",Hc,fill+15,"Scribe to the wall");add("Fillers","Filler fixing batten",2,"BAT",Hc-20,null,"Behind each end filler")}
-  var tp=Math.ceil(p.w/2440);add("Fillers","Top filler",tp,"MDF18",p.w/tp,TF+20,"Scribe to the ceiling"+(tp>1?"; join over a carcass":""));
+  var tp=Math.ceil(p.w/2440);
+  if(setTop)add("Fillers","Top panel",tp,M.part==="MFC"?"MFC":"MDF18",p.w/tp,M.part==="MFC"?Math.min(600,p.d):p.d,"Finished top, flush with the door faces"+(tp>1?"; join over a carcass":"")+(M.part==="MFC"&&p.d>600?"; set back to suit a 600 mm board":""));
+  else add("Fillers","Top filler",tp,"MDF18",p.w/tp,TF+20,"Scribe to the ceiling"+(tp>1?"; join over a carcass":""));
+  if(m.fullDoors)m.warnings.push("Full-height doors are "+R(Hc-FL-G)+" mm tall. They get five hinges each; store and fit them flat and dry so they stay straight.");
   // hardware
   if(p.open==="push"){m.hw(hinges,"110° push-to-open concealed hinge, full overlay","Hinge counts follow door height","HINGE");m.hw(latches,"Heavy-duty push-to-open (touch) latch","One per door, two on doors over 1500 mm","LATCH")}
   else{m.hw(hinges,"110° soft-close concealed hinge, full overlay, with plates","Hinge counts follow door height","HINGESC");m.hw(m.doors.length,"Door knob, about 35 mm","One per door","")}
@@ -1189,13 +1228,14 @@ WR.drawA=function(m){
   function r(x1,x2,y1,y2,c){return '<rect class="'+c+'" x="'+x1+'" y="'+Y(y2)+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'"/>'}
   if(m.B)o+=r(0,W,0,m.B,"s-front")+'<text class="t-lab" font-size="'+Math.min(fs,m.B*.6)+'" text-anchor="middle" x="'+W/2+'" y="'+(Y(m.B/2)+Math.min(fs,m.B*.6)*.35)+'">SKIRTING AS PLINTH, '+m.B+'</text>';
   if(m.fill>0)o+=r(0,m.fill,m.B,m.B+m.Hc,"s-infill")+r(W-m.fill,W,m.B,m.B+m.Hc,"s-infill");
-  o+=r(0,W,m.B+m.Hc,H,"s-infill");
+  o+=m.setTop?r(0,W,m.B+m.Hc,m.B+m.Hc+m.T,"s-front"):r(0,W,m.B+m.Hc,H,"s-infill");
   m.doors.forEach(function(d){o+=doorSvg(d,m.RW,m.MH,Y,p.open==="push")});
   m.secs.forEach(function(sc){o+='<text class="t-lab" font-size="'+fs*1.3+'" text-anchor="middle" x="'+(sc.x1+sc.x2)/2+'" y="'+Y(m.B+m.Hm*.55)+'">'+sc.id+'</text>'});
   o+='<path class="s-wall" d="M0 0V'+H+'H'+W+'V0"/><path class="s-dash" d="M0 0H'+W+'"/>';
   m.doors.filter(function(d){return !d.top}).forEach(function(d){o+=dimH(d.x1,d.x2,H+fs*.8,R(d.x2-d.x1),fs*.8)});
   o+=dimH(0,W,H+fs*3,R(W)+" wide",fs)+dimV(W+fs*1.2,0,H,R(H)+" high",fs,1);
   if(m.Ht)o+=dimV(-fs*1.2,Y(m.B+m.Hc),Y(m.B+m.Hm),R(m.Ht),fs*.85,-1);
+  if(m.setTop)o+=dimV(W+fs*3.4,Y(m.B+m.Hc+m.T),Y(0),R(m.B+m.Hc+m.T),fs*.85,1);
   o+=dimV(-fs*1.2,Y(m.B+m.Hm),Y(m.B),R(m.Hm),fs*.85,-1);
   return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(W+2*pad)+' '+(H+fs*5.8)+'" role="img" aria-label="Front elevation of a '+m.nd+' door fitted wardrobe">'+o+'</svg>';
 };
@@ -1220,7 +1260,7 @@ WR.drawB=function(m){
   });
   if(!m.carcass)m.pl.forEach(function(x){o+=r(x,x+T,B,B+m.Hm,"s-part");if(m.Ht)o+=r(x,x+T,B+m.Hm+T,B+m.Hc,"s-part")});
   if(m.fill>0)o+=r(0,m.fill,B,B+m.Hc,"s-infill")+r(W-m.fill,W,B,B+m.Hc,"s-infill");
-  o+=r(0,W,B+m.Hc,H,"s-infill");
+  o+=m.setTop?r(0,W,B+m.Hc,B+m.Hc+T,"s-part"):r(0,W,B+m.Hc,H,"s-infill");
   o+='<path class="s-wall" d="M0 0V'+H+'H'+W+'V0"/><path class="s-dash" d="M0 0H'+W+'"/>';
   o+=dimH(0,W,H+fs*3,"inside widths, "+R(W)+" overall",fs);
   return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(W+2*pad)+' '+(H+fs*5.8)+'" role="img" aria-label="Inside view of the wardrobe with doors removed">'+o+'</svg>';
@@ -1238,7 +1278,7 @@ WR.guide=function(m){
   m.tools="You will need: tape, long spirit level, laser level if you have one, track saw or circular saw with a guide rail, drill-driver with countersink, 35 mm hinge-boring bit, 5 mm shelf-pin jig, clamps, pin nailer or panel pins, scribing block, filler, primer and paint"+(m.M.part==="MFC"?", and an iron for edging tape":"")+". Sizes are in millimetres, measured from the left wall.";
   var st=[];
   st.push({t:"Survey and mark out",steps:[
-    "Check both walls for plumb and the floor and ceiling for level. The "+m.fill+" mm end fillers and the "+m.TF+" mm top filler are scribed to take up walls and ceilings that are out of true; if a wall leans more than 15 mm over the height, widen that filler.",
+    "Check both walls for plumb and the floor and ceiling for level. The "+m.fill+" mm end fillers"+(m.setTop?" are":" and the "+m.TF+" mm top filler are")+" scribed to take up walls"+(m.setTop?"":" and ceilings")+" that are out of true; if a wall leans more than 15 mm over the height, widen that filler.",
     "Find the highest point of the floor across the width and depth. "+(B?"The levelled base takes out any fall.":"Pack under the carcasses at the low spots."),
     "Check there are no pipes or cables where the fixings go, especially low on the back wall and above the ceiling line.",
     "Mark the sections on the "+fl+" and the back wall, measured from the left wall:"],
@@ -1263,9 +1303,9 @@ WR.guide=function(m){
       B?"The levelled deck should mean no packing; check each carcass for plumb anyway.":"Pack under the low corners with shims until each carcass is plumb and level, and their fronts line up.",
       m.s>1?"Clamp neighbouring sides together with the fronts flush and join each pair with six 4 × 30 screws, near the front and back at the top, middle and bottom.":"",
       "Screw through each wall fixing rail into the back wall with two fixings to suit the wall.",
-      m.Ht?"Lift the top boxes on, line them up with the carcasses below and screw down through their bottoms into the carcass tops.":"",
+      m.Ht?"Lift the "+(m.fullDoors?"upper":"top")+" boxes on, line them up with the carcasses below and screw down through their bottoms into the carcass tops."+(m.fullDoors?" The full-height doors hinge across both, so the front edges must be dead flush.":""):"",
       m.fill>0?"Fix a batten to the wall beside each end carcass. Scribe each end filler to the wall, then fix it to the batten and the carcass side with its face where the doors will be.":"",
-      "Scribe the top filler to the ceiling and fix it to the carcass tops"+(m.Ht?" of the top boxes":"")+", face in line with the doors."]});
+      m.setTop?"Screw the top panel down onto the carcass tops from inside, front edge flush with where the door faces will be.":"Scribe the top filler to the ceiling and fix it to the carcass tops"+(m.Ht?" of the top boxes":"")+", face in line with the doors."]});
   }else{
     st.push({t:"Build the fixed frame",steps:[
       "Cut "+(m.s+1)+" partitions at "+R(m.Hm)+" × "+m.Dc+" mm from "+MAT[m.M.part]+(m.Ht?", and "+(m.s+1)+" top box partitions at "+R(m.Ht)+" × "+m.Dc:"")+".",mfc,pinTxt,
@@ -1274,7 +1314,7 @@ WR.guide=function(m){
       "Fit the bottom and top board of each section between the partitions. They lock the spacing; check each section is "+m.secs.map(function(sc){return R(sc.cw)}).join(" / ")+" mm inside at the top, middle and bottom.",
       m.Ht?"Fix ceiling battens and the short top box partitions above the top boards, then the top box top boards.":"",
       m.fill>0?"Scribe each end filler to the wall and fix it beside the end partition, face where the doors will be.":"",
-      "Scribe the top filler to the ceiling and fix it, face in line with the doors."]});
+      m.setTop?"Fix the top panel across the partitions and fillers, front edge flush with where the door faces will be.":"Scribe the top filler to the ceiling and fix it, face in line with the doors."]});
   }
   var ic=m.secs.map(function(sc){var ul="";
     sc.inn.shelves.forEach(function(sh){ul+=li(sh.fixed?"Fixed shelf":"Shelf",(sh.fixed?R(sc.cw)+" × "+(m.Dc-m.back):R(sc.cw-2)+" × "+m.sd)+", top face "+R(sh.y-m.zb)+" above the bottom")});
@@ -1350,7 +1390,7 @@ WR.build3D=function(m,ctx){
   if(!m.carcass)m.pl.forEach(function(x){box(root,x,x+T,B,B+Hm,0,Dc,mP);if(Ht)box(root,x,x+T,B+Hm+T,B+m.Hc,0,Dc,mP)});
   if(st<3)return;
   if(m.fill>0){box(root,0,m.fill,B,B+m.Hc,D-18,D,mt.front);box(root,W-m.fill,W,B,B+m.Hc,D-18,D,mt.front)}
-  box(root,0,W,B+m.Hc,H,D-18,D,mt.front);
+  if(m.setTop)box(root,0,W,B+m.Hc,B+m.Hc+T,0,D,mP);else box(root,0,W,B+m.Hc,H,D-18,D,mt.front);
   m.doors.forEach(function(d){
     var hx=d.hinge==="L"?d.x1:d.x2,g=new THREE.Group();g.position.set(hx,0,D);
     g.rotation.y=(d.hinge==="L"?-1:1)*open*(d.top?1.3:1.6);root.add(g);

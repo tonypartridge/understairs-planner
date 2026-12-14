@@ -28,16 +28,17 @@ Enter the wall-to-wall width, floor-to-ceiling height and depth. Options:
 
 | Option | Choices |
 |---|---|
+| Height | Floor to ceiling with top cupboards on tall ceilings, floor to ceiling with full-height doors, or a set height open above |
 | Doors | Auto or 1 to 12; doors are paired into sections |
 | Inside each section | Long hanging, double hanging, shelves, drawers and hanging, or drawers and shelves |
 | Doors open with | Knobs and soft-close hinges, or push-to-open |
 | Drawer runners | Side-mounted ball-bearing or bottom-mounted undermount |
 | Build method | Prebuilt carcasses, or built in place using the wall as the back |
 | Existing skirting | Keep (the skirting becomes the plinth on a levelled base) or remove |
-| Build grade | As above; white furniture board is the default |
+| Build grade | White furniture board (MFC) throughout (default), MFC carcasses with MR MDF shelves and drawers, MR MDF throughout, hardwood ply, or birch ply |
 | Design options | End filler width, shaker mid rail and height, rail width |
 
-Ceilings over about 2.4 m get top box cupboards above the main carcasses.
+With top cupboards, ceilings over about 2.4 m get a row of short cupboards above the main carcasses. Full-height doors are cut from 2440 mm sheets, so above that height the planner falls back to top cupboards.
 
 ## What each unit gives you
 
