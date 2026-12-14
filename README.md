@@ -1,28 +1,47 @@
-# Under-Stairs Storage Planner
+# Furniture Planner
 
-A single-page web app that designs a hidden, push-to-open, shaker-clad storage system for the space under a staircase.
+A single-page web app for planning built-in furniture with shaker fronts: under-stairs pull-out storage and fitted wardrobes. Add as many units as a project needs, and it works out each one and a combined order list for the lot.
 
-Enter the opening sizes in millimetres and it works out the whole build:
+## Projects and the order list
 
-- **Opening:** which side is low, min and max height, bottom width and overall depth
-- **Front elevation and plan view** with dimensions
-- **3D model** you can turn, with build stages and a pull-out slider
-- **Bay schedule, cut list** (copy as CSV) **and hardware list** with B&Q product links
-- **Step-by-step build guide** with a card of pieces and sizes for every carriage and front
+- A project holds any mix of under-stairs units and built-in wardrobes. Add, duplicate, rename and delete units, and keep several projects.
+- The **order list** combines every unit: sheets and boards worked out from a simple cutting layout of all the parts together, timber in stock lengths, and hardware with packs to buy and B&Q product links.
+- Everything saves automatically in your browser's local storage. Plans saved in the older Under-Stairs Storage Planner are imported into the first project.
 
-## Options
+## Under-stairs units
+
+Enter which side is low, the min and max height, bottom width and overall depth. Options:
 
 | Option | Choices |
 |---|---|
-| Existing skirting | Keep (unit sits on a levelled, battened base the height of the skirting, 120 mm default) or remove |
+| Drawer runners | Side-mounted on the partitions, or bottom-mounted on the floor (tall carriages get a side-mounted top guide) |
+| Existing skirting | Keep (unit sits on a levelled, battened base the height of the skirting) or remove |
 | Build method | Built in place, or prebuilt modules screwed in on site |
 | Build grade | Premium birch ply, standard hardwood ply, budget MR MDF, or white melamine furniture board |
 | Bays | Auto or 1 to 8 |
 | Tallest bay | Pull-out, or hinged door cupboard with or without shelves |
 | Shaker mid rail | On every front tall enough, at a shared height, or none |
-| Shaker rail width | 40 to 120 mm |
 
-Plans are saved by name in your browser's local storage.
+## Built-in wardrobes
+
+Enter the wall-to-wall width, floor-to-ceiling height and depth. Options:
+
+| Option | Choices |
+|---|---|
+| Doors | Auto or 1 to 12; doors are paired into sections |
+| Inside each section | Long hanging, double hanging, shelves, drawers and hanging, or drawers and shelves |
+| Doors open with | Knobs and soft-close hinges, or push-to-open |
+| Drawer runners | Side-mounted ball-bearing or bottom-mounted undermount |
+| Build method | Prebuilt carcasses, or built in place using the wall as the back |
+| Existing skirting | Keep (the skirting becomes the plinth on a levelled base) or remove |
+| Build grade | As above; white furniture board is the default |
+| Design options | End filler width, shaker mid rail and height, rail width |
+
+Ceilings over about 2.4 m get top box cupboards above the main carcasses.
+
+## What each unit gives you
+
+Front elevation, plan or inside view, a 3D model with build stages and opening doors or pull-outs, a schedule, a cut list (copy as CSV), materials and hardware, and a step-by-step build guide with a card of pieces and sizes for every carriage, carcass, section and door.
 
 ## Running it
 
@@ -30,4 +49,4 @@ It is one HTML file with no build step. Open `index.html` in a browser, or serve
 
 ## Disclaimer
 
-Sizes, load ratings and fixings are a starting point. Check every measurement on site, and check runner ratings and wall and floor fixings against what you will store and what your walls are made of. B&Q links and prices change; check each page before buying.
+Sizes, load ratings and fixings are a starting point. Check every measurement on site, and check runner ratings and wall, floor and ceiling fixings against what you will store and what your walls are made of. Sheet counts are estimates from a simple cutting layout. B&Q links and prices change; check each page before buying.

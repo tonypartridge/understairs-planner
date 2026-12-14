@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Under-Stairs Storage Planner</title>
+<title>Furniture Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: a workshop drawing sheet. Inputs first, then drawings, then schedules, in one column that widens to two on desktop. */
+/* Layout idea: a workshop drawing sheet. A project view lists the units and one order list; each unit opens to its inputs, drawings, 3D model and schedules. */
 :root{
   --paper:#e9eeec; --surface:#fafcfb; --ink:#16262c; --muted:#56666b; --line:#c3cecb;
   --accent:#1c6b74; --accent-ink:#ffffff; --dim:#b8402a; --panel:#dfe7e4; --recess:#cdd8d5;
@@ -128,131 +128,224 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .plan div{min-width:0}
 .plan strong{display:block;overflow-wrap:anywhere}
 .plan small{color:var(--muted);font-family:var(--mono)}
+[hidden]{display:none !important}
+.view{display:grid;gap:20px}
+.form{display:grid;gap:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tab{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:500}
+.tab[aria-current="page"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tab:disabled{opacity:.45}
+button.link{background:none;border:0;padding:0;color:var(--accent);font:600 14px var(--body);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+button.sm{padding:5px 9px;font-size:13px}
+.row.nowrap{flex-wrap:nowrap}
+.pill.bad{border-color:var(--dim);color:var(--dim)}
+.s-knob{fill:var(--ink)}
+.s-inner{fill:var(--paper);stroke:none}
+#wr-layout{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>Under-stairs storage planner</h1>
-  <p class="lede">Measure the opening under the stairs, and this works out a hidden, push-to-open, shaker-clad pull-out system: drawings, cut list and hardware. All sizes in millimetres.</p>
+  <h1>Furniture planner</h1>
+  <p class="lede">Plan built-in under-stairs storage and fitted wardrobes with shaker fronts. Each unit gets drawings, a 3D model, a cut list and a build guide, and the whole project gets one order list. All sizes in millimetres.</p>
+  <nav class="tabs" aria-label="Views">
+    <button type="button" id="tab-project" class="tab">Project and order list</button>
+    <button type="button" id="tab-unit" class="tab">Design: <span id="tab-unit-name"></span></button>
+  </nav>
 </header>
 
-<div class="cols">
-  <div style="display:grid;gap:20px;min-width:0">
-    <section class="sheet" id="opening" aria-labelledby="h-in">
-      <div class="head"><h2 id="h-in">Opening</h2><span class="pill" id="pitch"></span></div>
-      <div class="lab">Low end of the stairs is on the
-        <div class="seg">
-          <input type="radio" name="low" id="low-left" value="left"><label for="low-left">Left</label>
-          <input type="radio" name="low" id="low-right" value="right"><label for="low-right">Right</label>
-        </div>
-      </div>
-      <div class="fields">
-        <label for="hmin"><span id="lab-hmin">Min height (left)</span><span class="unit"><input type="number" id="hmin" inputmode="numeric" min="0" step="5"></span></label>
-        <label for="hmax"><span id="lab-hmax">Max height (right)</span><span class="unit"><input type="number" id="hmax" inputmode="numeric" min="0" step="5"></span></label>
-        <label for="w">Bottom width<span class="unit"><input type="number" id="w" inputmode="numeric" min="0" step="5"></span></label>
-        <label for="d">Overall depth<span class="unit"><input type="number" id="d" inputmode="numeric" min="0" step="5"></span></label>
-      </div>
-      <div class="fields">
-        <div class="lab">Existing skirting board
-          <div class="seg">
-            <input type="radio" name="skirt" id="sk-keep" value="keep"><label for="sk-keep">Keep</label>
-            <input type="radio" name="skirt" id="sk-remove" value="remove"><label for="sk-remove">Remove</label>
-          </div>
-        </div>
-        <label for="skh">Skirting height<span class="unit"><input type="number" id="skh" inputmode="numeric" min="60" max="300" step="5"></span></label>
-      </div>
-      <p class="status" id="skirtnote"></p>
-      <label for="method">Build method
-        <select id="method"><option value="inplace">Built in place under the stairs</option><option value="modular">Prebuilt modules, screwed in on site</option></select></label>
-      <p class="status" id="methodnote"></p>
-      <label for="grade">Build grade
-        <select id="grade"><option value="premium">Premium: birch ply throughout</option><option value="standard">Standard: hardwood ply throughout</option><option value="budget">Budget: MR MDF frame, ply carriages</option><option value="mfc">White furniture board: MFC frame, ply carriages</option></select></label>
-      <p class="status" id="gradenote"></p>
-      <details>
-        <summary>Design options</summary>
-        <div class="fields">
-          <label for="bays">Number of bays
-            <select id="bays"><option value="auto">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-          <label for="tall">Tallest bay
-            <select id="tall"><option value="pullout">Pull-out unit</option><option value="door">Hinged door cupboard</option></select></label>
-          <label for="dshelf">Door cupboard inside
-            <select id="dshelf"><option value="yes">Adjustable shelves</option><option value="no">Open, no shelves</option></select></label>
-          <label for="mid">Shaker mid rail
-            <select id="mid"><option value="fit">On every front tall enough</option><option value="none">None on any front</option></select></label>
-          <label for="midh">Mid rail height<span class="unit"><input type="number" id="midh" inputmode="numeric" min="300" max="1500" step="10"></span></label>
-          <label for="rail">Shaker rail width<span class="unit"><input type="number" id="rail" inputmode="numeric" min="40" max="120" step="5"></span></label>
-        </div>
-      </details>
-      <div class="notes" id="notes"></div>
-    </section>
+<div id="view-project" class="view">
+  <section class="sheet" aria-labelledby="h-proj">
+    <div class="head"><h2 id="h-proj">Project</h2><span class="status" id="savestatus" role="status"></span></div>
+    <div class="row">
+      <label class="grow" for="pname">Project name<input type="text" id="pname" maxlength="80" placeholder="e.g. 12 Station Road"></label>
+      <button class="ghost" id="newproj" type="button" style="align-self:end">New project</button>
+    </div>
+    <details id="projlist"><summary>Other projects saved in this browser (<span id="projcount">0</span>)</summary><div class="plans" id="plans" style="margin-top:10px"></div></details>
+  </section>
 
-    <section class="sheet" aria-labelledby="h-save">
-      <div class="head"><h2 id="h-save">Saved plans</h2><button class="ghost" id="new" type="button">New plan</button></div>
-      <div class="row">
-        <label class="grow" for="name">Plan name<input type="text" id="name" maxlength="80" placeholder="e.g. Hallway stairs"></label>
-        <button id="save" type="button" style="align-self:end">Save plan</button>
-      </div>
-      <div class="status" id="status" role="status"></div>
-      <div class="plans" id="plans"></div>
-    </section>
-  </div>
+  <section class="sheet" aria-labelledby="h-units">
+    <div class="head"><h2 id="h-units">Units</h2>
+      <div class="row"><button type="button" id="add-us">Add under-stairs unit</button><button type="button" id="add-wr">Add built-in wardrobe</button></div></div>
+    <div class="tablewrap" id="unittable"></div>
+  </section>
 
-  <div style="display:grid;gap:20px;min-width:0">
-    <section class="sheet">
-      <div class="tiles" id="tiles"></div>
-    </section>
-    <section class="sheet" aria-labelledby="h-3d">
-      <div class="head"><h2 id="h-3d">3D view</h2><span class="status">Drag to turn</span></div>
-      <div class="view3d" id="view3d"></div>
-      <div class="ctl">
-        <div class="seg" role="group" aria-label="Build stage shown">
-          <input type="radio" name="stage3d" id="st-1" value="1"><label for="st-1">Frame</label>
-          <input type="radio" name="stage3d" id="st-2" value="2"><label for="st-2">Carriages</label>
-          <input type="radio" name="stage3d" id="st-3" value="3" checked><label for="st-3">Complete</label>
-        </div>
-        <label class="rng" for="open3d">Pull out<input type="range" id="open3d" min="0" max="100" value="45"></label>
-      </div>
-      <div class="ctl">
-        <button class="ghost" type="button" data-view="front">Front</button>
-        <button class="ghost" type="button" data-view="corner">Corner</button>
-        <button class="ghost" type="button" data-view="top">Top</button>
-        <button class="ghost" type="button" data-zoom="0.85" aria-label="Zoom in">Zoom +</button>
-        <button class="ghost" type="button" data-zoom="1.18" aria-label="Zoom out">Zoom −</button>
-      </div>
-    </section>
-    <section class="sheet" aria-labelledby="h-el">
-      <div class="head"><h2 id="h-el">Front elevation</h2><span class="status">Fronts closed, viewed from the hall</span></div>
-      <div class="draw" id="elev"></div>
-    </section>
-    <section class="sheet" aria-labelledby="h-pl">
-      <div class="head"><h2 id="h-pl">Plan view</h2><span class="status">From above, front at the bottom</span></div>
-      <div class="draw" id="plan"></div>
-    </section>
-  </div>
+  <section class="sheet" aria-labelledby="h-order">
+    <div class="head"><h2 id="h-order">Order list</h2>
+      <div class="row"><span class="status" id="ordercopy" role="status"></span><button class="ghost" id="copyorder" type="button">Copy as CSV</button></div></div>
+    <p class="tools">Everything to buy for every unit in this project, combined. Sheet counts come from a simple cutting layout of all the parts together, so offcuts from one unit are used for another.</p>
+    <div class="tiles" id="ordertiles"></div>
+    <div class="tablewrap" id="ordertable"></div>
+    <p class="status">Links open B&amp;Q product pages found in November and December 2026. Stock and prices change, so check each page; marketplace items are sold by other sellers through B&amp;Q. B&amp;Q single sheets are standard MDF, not moisture resistant.</p>
+  </section>
 </div>
 
-<section class="sheet" aria-labelledby="h-build">
-  <div class="head"><h2 id="h-build">Build guide</h2><span class="status">Tick stages off as you go. Progress is kept when you save the plan.</span></div>
-  <p class="tools" id="tools"></p>
-  <div id="guide" style="display:grid;gap:18px"></div>
-</section>
+<div id="view-unit" class="view" hidden>
+  <div class="cols">
+    <div style="display:grid;gap:20px;min-width:0">
+      <section class="sheet" aria-labelledby="h-in">
+        <div class="head"><h2 id="h-in">Unit</h2><span class="pill" id="pitch"></span></div>
+        <div class="row">
+          <label class="grow" for="uname">Unit name<input type="text" id="uname" maxlength="80"></label>
+          <button class="ghost" type="button" id="backproj" style="align-self:end">All units</button>
+        </div>
 
-<section class="sheet" aria-labelledby="h-bays">
-  <h2 id="h-bays">Bay schedule</h2>
-  <div class="tablewrap" id="baytable"></div>
-</section>
+        <div id="form-us" class="form">
+          <div class="lab">Low end of the stairs is on the
+            <div class="seg">
+              <input type="radio" name="us-low" id="us-low-left" value="left"><label for="us-low-left">Left</label>
+              <input type="radio" name="us-low" id="us-low-right" value="right"><label for="us-low-right">Right</label>
+            </div>
+          </div>
+          <div class="fields">
+            <label for="us-hmin"><span id="lab-hmin">Min height (left)</span><span class="unit"><input type="number" id="us-hmin" inputmode="numeric" min="0" step="5"></span></label>
+            <label for="us-hmax"><span id="lab-hmax">Max height (right)</span><span class="unit"><input type="number" id="us-hmax" inputmode="numeric" min="0" step="5"></span></label>
+            <label for="us-w">Bottom width<span class="unit"><input type="number" id="us-w" inputmode="numeric" min="0" step="5"></span></label>
+            <label for="us-d">Overall depth<span class="unit"><input type="number" id="us-d" inputmode="numeric" min="0" step="5"></span></label>
+          </div>
+          <div class="fields">
+            <div class="lab">Existing skirting board
+              <div class="seg">
+                <input type="radio" name="us-skirt" id="us-sk-keep" value="keep"><label for="us-sk-keep">Keep</label>
+                <input type="radio" name="us-skirt" id="us-sk-remove" value="remove"><label for="us-sk-remove">Remove</label>
+              </div>
+            </div>
+            <label for="us-skh">Skirting height<span class="unit"><input type="number" id="us-skh" inputmode="numeric" min="60" max="300" step="5"></span></label>
+          </div>
+          <p class="status" id="us-skirtnote"></p>
+          <label for="us-runner">Drawer runners
+            <select id="us-runner"><option value="side">Side-mounted, fixed to the partitions</option><option value="bottom">Bottom-mounted, fixed to the floor</option></select></label>
+          <p class="status" id="us-runnernote"></p>
+          <label for="us-method">Build method
+            <select id="us-method"><option value="inplace">Built in place under the stairs</option><option value="modular">Prebuilt modules, screwed in on site</option></select></label>
+          <p class="status" id="us-methodnote"></p>
+          <label for="us-grade">Build grade
+            <select id="us-grade"><option value="premium">Premium: birch ply throughout</option><option value="standard">Standard: hardwood ply throughout</option><option value="budget">Budget: MR MDF frame, ply carriages</option><option value="mfc">White furniture board: MFC frame, ply carriages</option></select></label>
+          <p class="status" id="us-gradenote"></p>
+          <details>
+            <summary>Design options</summary>
+            <div class="fields">
+              <label for="us-bays">Number of bays
+                <select id="us-bays"><option value="auto">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+              <label for="us-tall">Tallest bay
+                <select id="us-tall"><option value="pullout">Pull-out unit</option><option value="door">Hinged door cupboard</option></select></label>
+              <label for="us-dshelf">Door cupboard inside
+                <select id="us-dshelf"><option value="yes">Adjustable shelves</option><option value="no">Open, no shelves</option></select></label>
+              <label for="us-mid">Shaker mid rail
+                <select id="us-mid"><option value="fit">On every front tall enough</option><option value="none">None on any front</option></select></label>
+              <label for="us-midh">Mid rail height<span class="unit"><input type="number" id="us-midh" inputmode="numeric" min="300" max="1500" step="10"></span></label>
+              <label for="us-rail">Shaker rail width<span class="unit"><input type="number" id="us-rail" inputmode="numeric" min="40" max="120" step="5"></span></label>
+            </div>
+          </details>
+        </div>
 
-<section class="sheet" aria-labelledby="h-cut">
-  <div class="head"><h2 id="h-cut">Cut list</h2>
-    <div class="row"><span class="status" id="copystatus" role="status"></span><button class="ghost" id="copy" type="button">Copy as CSV</button></div></div>
-  <div class="tablewrap" id="cuttable"></div>
-</section>
+        <div id="form-wr" class="form" hidden>
+          <div class="fields">
+            <label for="wr-w">Wall-to-wall width<span class="unit"><input type="number" id="wr-w" inputmode="numeric" min="0" step="5"></span></label>
+            <label for="wr-h">Floor-to-ceiling height<span class="unit"><input type="number" id="wr-h" inputmode="numeric" min="0" step="5"></span></label>
+            <label for="wr-d">Overall depth<span class="unit"><input type="number" id="wr-d" inputmode="numeric" min="0" step="5"></span></label>
+          </div>
+          <div class="fields">
+            <div class="lab">Existing skirting board
+              <div class="seg">
+                <input type="radio" name="wr-skirt" id="wr-sk-keep" value="keep"><label for="wr-sk-keep">Keep</label>
+                <input type="radio" name="wr-skirt" id="wr-sk-remove" value="remove"><label for="wr-sk-remove">Remove</label>
+              </div>
+            </div>
+            <label for="wr-skh">Skirting height<span class="unit"><input type="number" id="wr-skh" inputmode="numeric" min="60" max="300" step="5"></span></label>
+          </div>
+          <p class="status" id="wr-skirtnote"></p>
+          <div class="fields">
+            <label for="wr-doors">Number of doors
+              <select id="wr-doors"><option value="auto">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+            <label for="wr-open">Doors open with
+              <select id="wr-open"><option value="knob">Knobs and soft-close hinges</option><option value="push">Push-to-open, no handles</option></select></label>
+          </div>
+          <div class="lab" id="wr-layout-lab">Inside each section</div>
+          <div class="fields" id="wr-layout"></div>
+          <label for="wr-runner">Drawer runners
+            <select id="wr-runner"><option value="side">Side-mounted ball-bearing runners</option><option value="bottom">Bottom-mounted (undermount) runners</option></select></label>
+          <p class="status" id="wr-runnernote"></p>
+          <label for="wr-method">Build method
+            <select id="wr-method"><option value="carcass">Prebuilt carcasses, screwed in on site</option><option value="inplace">Built in place, using the walls as the back</option></select></label>
+          <p class="status" id="wr-methodnote"></p>
+          <label for="wr-grade">Build grade
+            <select id="wr-grade"><option value="premium">Premium: birch ply throughout</option><option value="standard">Standard: hardwood ply throughout</option><option value="budget">Budget: MR MDF carcasses, ply drawers</option><option value="mfc">White furniture board: MFC carcasses and shelves</option></select></label>
+          <p class="status" id="wr-gradenote"></p>
+          <details>
+            <summary>Design options</summary>
+            <div class="fields">
+              <label for="wr-fill">End filler width<span class="unit"><input type="number" id="wr-fill" inputmode="numeric" min="0" max="150" step="5"></span></label>
+              <label for="wr-mid">Shaker mid rail
+                <select id="wr-mid"><option value="none">None</option><option value="fit">On every main door</option></select></label>
+              <label for="wr-midh">Mid rail height<span class="unit"><input type="number" id="wr-midh" inputmode="numeric" min="300" max="1800" step="10"></span></label>
+              <label for="wr-rail">Shaker rail width<span class="unit"><input type="number" id="wr-rail" inputmode="numeric" min="40" max="120" step="5"></span></label>
+            </div>
+          </details>
+        </div>
 
-<section class="sheet" aria-labelledby="h-hw">
-  <h2 id="h-hw">Hardware and sheets</h2>
-  <div class="tablewrap" id="hwtable"></div>
-</section>
+        <div class="notes" id="notes"></div>
+        <div class="row"><button class="ghost" type="button" id="dupunit">Duplicate this unit</button><button class="danger" type="button" id="delunit">Delete this unit</button></div>
+      </section>
+    </div>
+
+    <div style="display:grid;gap:20px;min-width:0">
+      <section class="sheet">
+        <div class="tiles" id="tiles"></div>
+      </section>
+      <section class="sheet" aria-labelledby="h-3d">
+        <div class="head"><h2 id="h-3d">3D view</h2><span class="status">Drag to turn</span></div>
+        <div class="view3d" id="view3d"></div>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Build stage shown">
+            <input type="radio" name="stage3d" id="st-1" value="1"><label for="st-1" id="st-1-lab">Frame</label>
+            <input type="radio" name="stage3d" id="st-2" value="2"><label for="st-2" id="st-2-lab">Inside</label>
+            <input type="radio" name="stage3d" id="st-3" value="3" checked><label for="st-3">Complete</label>
+          </div>
+          <label class="rng" for="open3d"><span id="open3d-lab">Open</span><input type="range" id="open3d" min="0" max="100" value="45"></label>
+        </div>
+        <div class="ctl">
+          <button class="ghost" type="button" data-view="front">Front</button>
+          <button class="ghost" type="button" data-view="corner">Corner</button>
+          <button class="ghost" type="button" data-view="top">Top</button>
+          <button class="ghost" type="button" data-zoom="0.85" aria-label="Zoom in">Zoom +</button>
+          <button class="ghost" type="button" data-zoom="1.18" aria-label="Zoom out">Zoom −</button>
+        </div>
+      </section>
+      <section class="sheet" aria-labelledby="h-el">
+        <div class="head"><h2 id="h-el">Front elevation</h2><span class="status" id="sub-el"></span></div>
+        <div class="draw" id="elev"></div>
+      </section>
+      <section class="sheet" aria-labelledby="h-pl">
+        <div class="head"><h2 id="h-pl">Plan view</h2><span class="status" id="sub-pl"></span></div>
+        <div class="draw" id="plan"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="sheet" aria-labelledby="h-build">
+    <div class="head"><h2 id="h-build">Build guide</h2><span class="status">Tick stages off as you go. Progress is saved with the project.</span></div>
+    <p class="tools" id="tools"></p>
+    <div id="guide" style="display:grid;gap:18px"></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-bays">
+    <h2 id="h-bays">Schedule</h2>
+    <div class="tablewrap" id="baytable"></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-cut">
+    <div class="head"><h2 id="h-cut">Cut list</h2>
+      <div class="row"><span class="status" id="copystatus" role="status"></span><button class="ghost" id="copy" type="button">Copy as CSV</button></div></div>
+    <div class="tablewrap" id="cuttable"></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-hw">
+    <h2 id="h-hw">Materials and hardware for this unit</h2>
+    <div class="tablewrap" id="hwtable"></div>
+  </section>
+</div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -260,54 +353,249 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 (function(){
 "use strict";
 var $=function(s){return document.querySelector(s)};
-var DEF={low:"left",hmin:300,hmax:2050,w:2000,d:850,bays:"auto",tall:"pullout",rail:70,skirt:"keep",skh:120,grade:"standard",mid:"fit",midh:900,dshelf:"yes",method:"inplace"};
-var state={name:"",id:null,inp:Object.assign({},DEF),done:{}};
-var plans=[], store={mode:"wait",col:null}, model=null;
-var MAT={PLY18:"18 mm birch ply",HWP18:"18 mm hardwood ply",MFC:"18 mm white melamine-faced chipboard (MFC)",MDF18:"18 mm MR MDF",MDF12:"12 mm MR MDF",MDF6:"6 mm MR MDF",CLS:"38 mm planed structural timber (CLS)",BAT:"25 x 38 mm planed batten"};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 var R=Math.round;
+var MAT={PLY18:"18 mm birch ply",HWP18:"18 mm hardwood ply",MFC:"18 mm white melamine-faced chipboard (MFC)",MDF18:"18 mm MR MDF",MDF12:"12 mm MR MDF",MDF6:"6 mm MR MDF",CLS:"38 mm planed structural timber (CLS)",BAT:"25 × 38 mm planed batten"};
+var SHEET={PLY18:[2440,1220],HWP18:[2440,1220],MDF18:[2440,1220],MDF12:[2440,1220],MDF6:[2440,1220],MFC:[2500,600]};
+function sheetName(k){return k==="MFC"?"White MFC furniture board, 2500 × 600 × 18 mm":MAT[k]+" sheet, 2440 × 1220"}
 var D0="https://www.diy.com/departments/";
+/* key: [url, link label, pieces per pack, pack word] */
 var BQ={
-  PLY18:[D0+"18mm-birch-plywood-throughout-bb-bb-2440mm-x-1220mm-8-x-4-/1234564002079_BQ.prd","B&Q marketplace"],
-  HWP18:[D0+"hardwood-plywood-l-2440mm-w-1220mm-t-18mm/1696280_BQ.prd","B&Q"],
-  MFC:[D0+"white-semi-edged-melamine-faced-chipboard-mfc-furniture-board-l-2-5m-w-600mm-t-18mm/3663602873570_BQ.prd","B&Q"],
-  MDF18:[D0+"mdf-board-l-2-44m-w-1-22m-t-18mm-33200g/1696262_BQ.prd","B&Q (standard MDF)"],
-  MDF12:["https://diy.com/departments/mdf-fibreboard-l-2-44m-w-1-22m-t-12mm/1696260_BQ.prd","B&Q (standard MDF)"],
-  MDF6:[D0+"mdf-board-l-2-44m-w-1-22m-t-6mm-11050g/1696211_BQ.prd","B&Q (standard MDF)"],
-  BAT:[D0+"roof-battens-t-25mm-w-38mm-l-3000mm/1798291_BQ.prd","B&Q (3 m lengths)"],
-  CLS38:[D0+"essentials-smooth-planed-c16-whitewood-spruce-cls-timber-l-2-4m-w-63mm-t-38mm/1798294_BQ.prd","B&Q (38 × 63, lay flat)"],
-  CLS63:[D0+"essentials-smooth-planed-c16-whitewood-spruce-cls-timber-l-2-4m-w-63mm-t-38mm/1798294_BQ.prd","B&Q (2.4 m lengths)"],
-  CLS89:[D0+"c16-cls-timber-t-38mm-w-89mm-l-2400mm/1798297_BQ.prd","B&Q (2.4 m lengths)"],
-  CLS140:[D0+"smooth-planed-round-edge-cls-timber-l-2-4m-w-140mm-t-38mm-pack-of-3/5022652847265_BQ.prd","B&Q (pack of 3)"],
-  RUN350:[D0+"heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-350mm/5056369502995_BQ.prd","B&Q marketplace (pair)"],
-  RUN650:["https://diy.com/departments/heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-650mm/5056369503039_BQ.prd","B&Q marketplace (pair)"],
-  RUN750:["https://diy.com/departments/heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-750mm/5056369503046_BQ.prd","B&Q marketplace (pair)"],
-  RUN1000:[D0+"heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-1000mm/5056369501738_BQ.prd","B&Q marketplace (pair)"],
-  LATCH:["https://diy.com/departments/charles-watson-zinc-plated-loft-catch-touch-latch-78-x-35mm/5019923854527_BQ.prd","B&Q marketplace"],
-  HINGE:[D0+"cooke-lewis-hp1-soft-close-110-push-open-frameless-cabinet-hinge-pack-of-2/1089311_BQ.prd","B&Q (pack of 2)"],
-  SKIRT:[D0+"primed-white-mdf-square-skirting-board-l-2400mm-w-119mm-t-18mm/5063022881984_BQ.prd","B&Q (119 mm square edge)"],
-  S440:[D0+"diall-pz-double-countersunk-yellow-passivated-steel-wood-screw-dia-4mm-l-40mm-pack-of-100/3663602745693_BQ.prd","B&Q (pack of 100)"],
-  S5100:["https://www.diy.com/departments/timco-solo-countersunk-gold-woodscrews-5-0-x-100/5055331828231_BQ.prd","B&Q marketplace (pack of 4)"]
+  PLY18:[D0+"18mm-birch-plywood-throughout-bb-bb-2440mm-x-1220mm-8-x-4-/1234564002079_BQ.prd","B&Q marketplace",1,"sheet"],
+  HWP18:[D0+"hardwood-plywood-l-2440mm-w-1220mm-t-18mm/1696280_BQ.prd","B&Q",1,"sheet"],
+  MFC:[D0+"white-semi-edged-melamine-faced-chipboard-mfc-furniture-board-l-2-5m-w-600mm-t-18mm/3663602873570_BQ.prd","B&Q",1,"board"],
+  MDF18:[D0+"mdf-board-l-2-44m-w-1-22m-t-18mm-33200g/1696262_BQ.prd","B&Q (standard MDF)",1,"sheet"],
+  MDF12:["https://diy.com/departments/mdf-fibreboard-l-2-44m-w-1-22m-t-12mm/1696260_BQ.prd","B&Q (standard MDF)",1,"sheet"],
+  MDF6:[D0+"mdf-board-l-2-44m-w-1-22m-t-6mm-11050g/1696211_BQ.prd","B&Q (standard MDF)",1,"sheet"],
+  BAT:[D0+"roof-battens-t-25mm-w-38mm-l-3000mm/1798291_BQ.prd","B&Q",1,"3 m length"],
+  CLS38:[D0+"essentials-smooth-planed-c16-whitewood-spruce-cls-timber-l-2-4m-w-63mm-t-38mm/1798294_BQ.prd","B&Q (38 × 63, laid flat)",1,"2.4 m length"],
+  CLS63:[D0+"essentials-smooth-planed-c16-whitewood-spruce-cls-timber-l-2-4m-w-63mm-t-38mm/1798294_BQ.prd","B&Q",1,"2.4 m length"],
+  CLS89:[D0+"c16-cls-timber-t-38mm-w-89mm-l-2400mm/1798297_BQ.prd","B&Q",1,"2.4 m length"],
+  CLS140:[D0+"smooth-planed-round-edge-cls-timber-l-2-4m-w-140mm-t-38mm-pack-of-3/5022652847265_BQ.prd","B&Q",3,"pack of 3"],
+  RUN350:[D0+"heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-350mm/5056369502995_BQ.prd","B&Q marketplace",2,"pair"],
+  RUN650:["https://diy.com/departments/heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-650mm/5056369503039_BQ.prd","B&Q marketplace",2,"pair"],
+  RUN750:["https://diy.com/departments/heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-750mm/5056369503046_BQ.prd","B&Q marketplace",2,"pair"],
+  RUN800:[D0+"heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-800mm/5056369501776_BQ.prd","B&Q marketplace",2,"pair"],
+  RUN1000:[D0+"heavy-duty-ball-bearing-under-stairs-storage-runner-up-to-100kg-1000mm/5056369501738_BQ.prd","B&Q marketplace",2,"pair"],
+  RS350:[D0+"rothley-black-ball-bearing-side-fixed-drawer-runner-l-355mm-pair/5013144069432_BQ.prd","B&Q",2,"pair"],
+  RS400:["https://diy.com/departments/rothley-ball-bearing-drawer-runner-l-400mm-pack-of-2/540497_BQ.prd","B&Q",2,"pair"],
+  RS450:["https://diy.com/departments/rothley-ball-bearing-drawer-runner-l-450mm-pack-of-2/623671_BQ.prd","B&Q",2,"pair"],
+  RS550:[D0+"rothley-ball-bearing-steel-drawer-runner-l-550mm-pack-of-2/623879_BQ.prd","B&Q",2,"pair"],
+  UM450:["https://diy.com/departments/decoranddecor-soft-close-undermount-drawer-runner-full-extension-450mm-30kg-up-to-19mm/5060970846393_BQ.prd","B&Q marketplace",2,"pair"],
+  LATCH:["https://diy.com/departments/charles-watson-zinc-plated-loft-catch-touch-latch-78-x-35mm/5019923854527_BQ.prd","B&Q marketplace",1,"latch"],
+  HINGE:[D0+"cooke-lewis-hp1-soft-close-110-push-open-frameless-cabinet-hinge-pack-of-2/1089311_BQ.prd","B&Q",2,"pack of 2"],
+  HINGESC:["https://diy.com/departments/8-pack-premier-soft-close-kitchen-bedroom-cabinet-door-hinges-including-screws-and-clip-on-backplate-adjustable/0748322595124_BQ.prd","B&Q marketplace",8,"pack of 8"],
+  RAIL1200:[D0+"wardrobe-hanging-rail-with-end-support-and-screws-oval-up-to-1200mm/5056369500724_BQ.prd","B&Q marketplace, cut to size",1,"rail kit"],
+  RAIL2600:[D0+"wardrobe-hanging-rail-with-end-support-and-screws-oval-2600mm/5056369500861_BQ.prd","B&Q marketplace",1,"rail kit"],
+  RAILC:[D0+"colorail-polished-chrome-effect-die-cast-metal-oval-rail-end-socket-l-15mm-dia-15mm-pack-of-2/5013144052120_BQ.prd","B&Q",1,"bracket"],
+  SKIRT:[D0+"primed-white-mdf-square-skirting-board-l-2400mm-w-119mm-t-18mm/5063022881984_BQ.prd","B&Q (119 mm square edge)",1,"2.4 m length"],
+  S440:[D0+"diall-pz-double-countersunk-yellow-passivated-steel-wood-screw-dia-4mm-l-40mm-pack-of-100/3663602745693_BQ.prd","B&Q",100,"box of 100"],
+  S5100:["https://www.diy.com/departments/timco-solo-countersunk-gold-woodscrews-5-0-x-100/5055331828231_BQ.prd","B&Q marketplace",4,"pack of 4"]
 };
-function buy(k){var x=BQ[k];return x?'<td><a href="'+x[0]+'" target="_blank" rel="noopener">'+esc(x[1])+'</a></td>':'<td class="small">No link</td>'}
+var STOCK={BAT:3000,CLS:2400};
 
-function normalise(x){
-  x=x||{};
-  function num(v,d){v=Number(v);return isFinite(v)?v:d}
-  return {
-    low:x.low==="right"?"right":"left",
-    hmin:num(x.hmin,DEF.hmin),hmax:num(x.hmax,DEF.hmax),w:num(x.w,DEF.w),d:num(x.d,DEF.d),
-    bays:(x.bays==="auto"||!(Number(x.bays)>=1&&Number(x.bays)<=8))?"auto":String(R(Number(x.bays))),
-    tall:x.tall==="door"?"door":"pullout",
-    rail:Math.min(120,Math.max(40,num(x.rail,DEF.rail))),
-    skirt:x.skirt==="keep"?"keep":"remove",skh:num(x.skh,DEF.skh),
-    mid:x.mid==="none"?"none":"fit",midh:Math.min(1500,Math.max(300,num(x.midh,DEF.midh))),dshelf:x.dshelf==="no"?"no":"yes",method:x.method==="modular"?"modular":"inplace",
-    grade:x.grade==="premium"||x.grade==="budget"||x.grade==="mfc"?x.grade:"standard"
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function td(v,c){return '<td'+(c?' class="'+c+'"':'')+'>'+esc(v)+'</td>'}
+function li(q,t){return "<li><b>"+esc(q)+"</b> "+esc(t)+"</li>"}
+function linkCell(k){var x=BQ[k];return x?'<td><a href="'+x[0]+'" target="_blank" rel="noopener">'+esc(x[1])+'</a></td>':'<td class="small">No B&amp;Q link</td>'}
+function packText(k,need){var x=BQ[k];if(!x||!(need>0))return "";var n=Math.ceil(need/x[2]);return n+" × "+x[3]}
+function csvText(rows){return rows.map(function(r){return r.map(function(c){c=String(c==null?"":c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n")}
+function copyText(txt,out,ok){
+  try{navigator.clipboard.writeText(txt).then(function(){out.textContent=ok},function(){out.textContent="Copying was blocked by the browser."})}
+  catch(e){out.textContent="Copying was blocked by the browser."}
+}
+function num(v,d){v=Number(v);return isFinite(v)?v:d}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function numIn(id){var v=$("#"+id).value;return v===""?NaN:Number(v)}
+
+/* ---------- drawing helpers ---------- */
+function dimH(x1,x2,y,txt,fs){var t=fs*.35;
+  return '<path class="s-dim" d="M'+x1+' '+y+'H'+x2+'M'+x1+' '+(y-t)+'v'+2*t+'M'+x2+' '+(y-t)+'v'+2*t+'"/><text class="t-dim" font-size="'+fs+'" text-anchor="middle" x="'+(x1+x2)/2+'" y="'+(y+fs*1.15)+'">'+esc(txt)+'</text>'}
+function dimV(x,y1,y2,txt,fs,side){var t=fs*.35,tx=x+side*fs*.6;
+  return '<path class="s-dim" d="M'+x+' '+y1+'V'+y2+'M'+(x-t)+' '+y1+'h'+2*t+'M'+(x-t)+' '+y2+'h'+2*t+'"/><text class="t-dim" font-size="'+fs+'" text-anchor="middle" transform="translate('+tx+' '+(y1+y2)/2+') rotate(-90)" dy="'+(side>0?fs*.75:0)+'">'+esc(txt)+'</text>'}
+/* small dimensioned panel drawing; hl = height at the low (left) side, hh at the high side */
+function mini(w,hl,hh,low,inner,label){
+  var fs=Math.max(w,hh)*.075,pad=fs*3.2,X=function(u){return low==="left"?u:w-u},Y=function(z){return hh-z},top=function(u){return hl+(hh-hl)*u/w};
+  var P=function(a){return a.map(function(q){return X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)}).join(" ")};
+  var o='<polygon class="s-front" points="'+P([[0,0],[w,0],[w,hh],[0,hl]])+'"/>'+(inner?inner(P,X,Y,top,fs):"");
+  var sl=low==="left"?-1:1;
+  o+=dimH(0,w,hh+fs*.8,R(w),fs);
+  if(hl!==hh)o+=dimV(X(0)+sl*fs*1.1,Y(hl),Y(0),R(hl),fs,sl);
+  o+=dimV(X(w)-sl*fs*1.1,Y(hh),Y(0),R(hh),fs,-sl);
+  return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(w+2*pad)+' '+(hh+fs*3.4)+'" role="img" aria-label="'+esc(label)+'">'+o+'</svg>';
+}
+
+/* ---------- materials by grade ---------- */
+function gradeMat(g,type){
+  if(g==="premium")return{part:"PLY18",car:"PLY18",rail:"PLY18",shelf:"PLY18",deck:"PLY18",drawer:"PLY18"};
+  if(g==="budget")return{part:"MDF18",car:"HWP18",rail:"HWP18",shelf:"MDF18",deck:"HWP18",drawer:"HWP18"};
+  if(g==="mfc")return{part:"MFC",car:"HWP18",rail:"MFC",shelf:"MFC",deck:"HWP18",drawer:type==="wr"?"MFC":"HWP18"};
+  return{part:"HWP18",car:"HWP18",rail:"HWP18",shelf:"HWP18",deck:"HWP18",drawer:"HWP18"};
+}
+function normGrade(g){return g==="premium"||g==="budget"||g==="mfc"?g:"standard"}
+
+/* ---------- model helpers ---------- */
+function newModel(p){
+  var m={errors:[],warnings:[],parts:[],hardware:[],p:p};
+  m.add=function(bay,name,qty,mat,len,wid,note){if(qty>0)m.parts.push({bay:bay,name:name,qty:qty,mat:mat,len:R(len),wid:wid==null?null:R(wid),note:note||""})};
+  m.hw=function(q,item,note,buy,once){if(q>0)m.hardware.push({q:q,item:item,note:note||"",buy:buy||"",once:!!once})};
+  return m;
+}
+/* levelled base under kept skirting */
+function addBase(m,W,D,joints,B,deckMat){
+  var stock=[140,89,63,38].filter(function(x){return x<=B-21})[0]||38, pack=B-18-stock, Df=D-38;
+  var ju=joints.map(function(u){return R(clamp(u,39,W-39))}).sort(function(a,b){return a-b}).filter(function(u,i,a){return i===0||u-a[i-1]>60});
+  var pieces=Math.ceil((W-40)/2440);
+  m.base={stock:stock,pack:pack,Df:Df,ju:ju,W:W,D:D};
+  m.add("Base","Front and back rail",2,"CLS",W-40,stock,"On edge, packed level");
+  m.add("Base","Cross joist",ju.length,"CLS",Df-76,stock,"Between the rails");
+  m.add("Base","Deck",pieces,deckMat,(W-40)/pieces,D-38,"Butts the skirting at the back and ends"+(pieces>1?"; join over a joist":""));
+  m.hw(ju.length*4,"5 × 100 mm wood screw","Base frame joints, two per joint","S5100");
+  m.hw(1,"Plastic shims or ply packers","About "+pack+" mm under the frame, more where the floor dips","",true);
+  m.hw(Math.ceil(W/2400),"Skirting board, "+B+" mm, 2.4 m length","Across the front of the base. Reuse the piece you take off, or match the existing profile","SKIRT");
+  m.warnings.push("Keeping the skirting raises everything onto a "+B+" mm levelled base, so usable height is "+B+" mm less than measured.");
+}
+function baseStage(m,lowWord){
+  var bs=m.base,W=bs.W,D=bs.D,B=m.B;
+  return {t:"Build the levelled base",steps:[
+    "Leave the skirting on the back and side walls where it is. If a length runs across the front, prise it off in one piece and keep it for the last stage.",
+    "From 38 × "+bs.stock+" mm timber cut 2 rails at "+R(W-40)+" mm and "+bs.ju.length+" cross joists at "+R(bs.Df-76)+" mm. Stand them on edge and screw through the rails into each joist end with two 5 × 100 screws. Centre the joists at these distances from the "+lowWord+" end of the rails: "+bs.ju.map(function(u){return u-20}).join(", ")+" mm.",
+    "Set the frame in place with its front face 18 mm behind the finished face, clear of the skirting behind and at each end.",
+    "Pack under the frame with shims until the top is level both ways and sits "+(B-18)+" mm above the floor at the floor's highest point (about "+bs.pack+" mm of packing there, more in the dips). Pack under every joist end so nothing rocks.",
+    "Check for pipes and cables, then screw down through the frame and packers into the floor at about 600 mm centres.",
+    "Glue and screw the "+MAT[m.M.deck]+" deck, "+R(W-40)+" × "+R(D-38)+" mm, to the frame. Its top should finish level with the top of the "+B+" mm skirting. Everything from here on is built off this deck."]};
+}
+function finishHardware(m){
+  var boards=0;m.parts.forEach(function(q){if(q.wid!=null&&q.mat!=="MDF6"&&q.mat!=="MDF12"&&q.mat!=="CLS")boards+=q.qty});
+  m.hw(Math.ceil(boards*6/10)*10,"4 × 40 mm wood screw","About six per board part; carcass joints are glued and screwed","S440");
+  m.hw(1,"PVA wood glue","","",true);
+  if(m.parts.some(function(q){return q.mat==="MFC"}))m.hw(1,"White iron-on edging tape, 18 mm"+(m.split?", and 8 mm dowels":""),"For cut edges"+(m.split?" and panel joints":""),"",true);
+}
+
+/* ---------- cutting estimates ---------- */
+/* shelf (strip) first-fit decreasing on full sheets, 4 mm kerf */
+function nest(parts,size){
+  var SL=size[0],SW=size[1],k=4,items=[],area=0,over=0;
+  parts.forEach(function(q){for(var i=0;i<q.qty;i++){
+    var a=Math.max(q.len,q.wid),b=Math.min(q.len,q.wid);if(!(a>0&&b>0))continue;area+=a*b;
+    if(a<=SL&&b<=SW)items.push([a,b]);
+    else{over++;var na=Math.ceil(a/SL),nb=Math.ceil(b/SW);for(var j=0;j<na*nb;j++)items.push([Math.min(a/na,SL),Math.min(b/nb,SW)])}}});
+  items.sort(function(p,q){return q[1]-p[1]||q[0]-p[0]});
+  var sheets=[];
+  items.forEach(function(it){
+    var x=it[0],y=it[1],done=false;
+    for(var s=0;s<sheets.length&&!done;s++){var sh=sheets[s];
+      for(var t=0;t<sh.strips.length;t++){var st=sh.strips[t];if(st.h>=y&&SL-st.used>=x){st.used+=x+k;done=true;break}}
+      if(!done&&SW-sh.usedH>=y){sh.strips.push({h:y,used:x+k});sh.usedH+=y+k;done=true}}
+    if(!done)sheets.push({strips:[{h:y,used:x+k}],usedH:y+k});
+  });
+  return{n:sheets.length,area:area,over:over};
+}
+/* first-fit decreasing on stock lengths, 3 mm kerf */
+function lengths(pieces,stock){
+  var list=[];pieces.forEach(function(q){for(var i=0;i<q.qty;i++){var n=Math.ceil(q.len/stock);for(var j=0;j<n;j++)list.push(q.len/n)}});
+  list.sort(function(a,b){return b-a});var bins=[];
+  list.forEach(function(l){for(var i=0;i<bins.length;i++){if(bins[i]+l+3<=stock){bins[i]+=l+3;return}}bins.push(l+3)});
+  return bins.length;
+}
+function stockKey(q){return q.mat==="CLS"?"CLS"+q.wid:q.mat}
+/* materials summary for a list of {m} models: sheets, timber, hardware */
+function summarise(models){
+  var byMat={},lin={},hw={},order=[],matUnits={};
+  models.forEach(function(x){
+    x.m.parts.forEach(function(q){
+      if(SHEET[q.mat]&&q.wid!=null){(byMat[q.mat]=byMat[q.mat]||[]).push(q);var us=(matUnits[q.mat]=matUnits[q.mat]||[]);if(x.name&&us.indexOf(x.name)<0)us.push(x.name)}
+      else if(STOCK[q.mat])(lin[stockKey(q)]=lin[stockKey(q)]||{mat:q.mat,list:[]}).list.push(q);
+    });
+    x.m.hardware.forEach(function(h){
+      var k=h.item+"|"+h.buy,e=hw[k];
+      if(!e){e=hw[k]={item:h.item,buy:h.buy,q:0,once:h.once,note:h.note,units:[]};order.push(k)}
+      e.q=h.once?Math.max(e.q,h.q):e.q+h.q;
+      if(h.note&&e.note.split("; ").indexOf(h.note)<0)e.note=e.note?e.note+"; "+h.note:h.note;
+      if(x.name&&e.units.indexOf(x.name)<0)e.units.push(x.name);
+    });
+  });
+  var sheets=Object.keys(SHEET).filter(function(k){return byMat[k]}).map(function(k){var r=nest(byMat[k],SHEET[k]);return{mat:k,n:r.n,area:r.area,over:r.over,units:matUnits[k]||[]}});
+  var timber=Object.keys(lin).map(function(k){var e=lin[k],L=STOCK[e.mat],tot=0;e.list.forEach(function(q){tot+=q.len*q.qty});
+    return{key:k,mat:e.mat,n:lengths(e.list,L),stock:L,total:tot,label:e.mat==="BAT"?"25 × 38 mm planed batten":"38 × "+k.slice(3)+" mm planed CLS timber"}});
+  return{sheets:sheets,timber:timber,hardware:order.map(function(k){return hw[k]})};
+}
+
+/* ---------- build guide ---------- */
+function renderStages(stages,done){
+  return stages.map(function(st,i){
+    var key="s"+(i+1),d=!!done[key];
+    var steps=[],after={};
+    st.steps.forEach(function(t,j){if(t){if(st.afterStep&&st.afterStep[j])after[steps.length]=st.afterStep[j];steps.push(t)}});
+    return '<div class="stage'+(d?" done":"")+'"><div class="stagehead"><span class="num">'+(i+1)+'</span><h3>'+esc(st.t)+'</h3>'+
+      '<label class="tick" for="done-'+key+'"><input type="checkbox" id="done-'+key+'" data-done="'+key+'"'+(d?" checked":"")+'>Done</label></div><ol>'+
+      steps.map(function(t,j){return "<li>"+esc(t)+(after[j]||"")+"</li>"}).join("")+"</ol>"+(st.after||"")+"</div>"}).join("");
+}
+function listCard(items){return '<ul class="card" style="list-style:none;padding:12px">'+items+"</ul>"}
+
+/* ---------- 3D helpers ---------- */
+function mk3(mt,X){
+  function fin(g,geo,mat){var me=new THREE.Mesh(geo,mat);if(mat!==mt.glass&&mat!==mt.floor)me.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),mt.edge));g.add(me);return me}
+  return{
+    box:function(g,u1,u2,y1,y2,z1,z2,mat,ox,oz){var x1=X(u1)-(ox||0),x2=X(u2)-(ox||0);if(!(Math.abs(x2-x1)>0&&y2>y1&&z2>z1))return null;
+      var me=fin(g,new THREE.BoxGeometry(Math.abs(x2-x1),y2-y1,z2-z1),mat);me.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2-(oz||0));return me},
+    poly:function(g,pts,z1,z2,mat,ox,oz){var sh=new THREE.Shape();pts.forEach(function(q,i){var x=X(q[0])-(ox||0);if(i)sh.lineTo(x,q[1]);else sh.moveTo(x,q[1])});sh.closePath();
+      var me=fin(g,new THREE.ExtrudeGeometry(sh,{depth:z2-z1,bevelEnabled:false}),mat);me.position.z=z1-(oz||0);return me}
   };
 }
 
-/* ---------- design engine ---------- */
-function compute(p){
-  var m={errors:[],warnings:[],parts:[],bays:[],hardware:[],p:p};
+/* =================== UNDER-STAIRS UNIT =================== */
+var US={type:"us",label:"Under-stairs unit",short:"Under-stairs",
+  DEF:{low:"left",hmin:300,hmax:2050,w:2000,d:850,bays:"auto",tall:"pullout",rail:70,skirt:"keep",skh:120,grade:"standard",mid:"fit",midh:900,dshelf:"yes",method:"inplace",runner:"side"},
+  stages3d:["Frame","Carriages"],slider:"Pull out",
+  titleA:"Front elevation",subA:"Fronts closed, viewed from the hall",titleB:"Plan view",subB:"From above, front at the bottom"};
+
+US.normalise=function(x){
+  x=x||{};var D=US.DEF;
+  return{
+    low:x.low==="right"?"right":"left",
+    hmin:num(x.hmin,D.hmin),hmax:num(x.hmax,D.hmax),w:num(x.w,D.w),d:num(x.d,D.d),
+    bays:(x.bays==="auto"||!(Number(x.bays)>=1&&Number(x.bays)<=8))?"auto":String(R(Number(x.bays))),
+    tall:x.tall==="door"?"door":"pullout",
+    rail:clamp(num(x.rail,D.rail),40,120),
+    skirt:x.skirt==="keep"?"keep":"remove",skh:num(x.skh,D.skh),
+    mid:x.mid==="none"?"none":"fit",midh:clamp(num(x.midh,D.midh),300,1500),dshelf:x.dshelf==="no"?"no":"yes",
+    method:x.method==="modular"?"modular":"inplace",grade:normGrade(x.grade),runner:x.runner==="bottom"?"bottom":"side"
+  };
+};
+US.size=function(p){return p.w+" w × "+p.hmin+"–"+p.hmax+" h × "+p.d+" d"};
+US.summary=function(m){var np=m.bays.filter(function(b){return b.carW!=null}).length;return m.n+" bay"+(m.n>1?"s":"")+(np?", "+np+" pull-out"+(np>1?"s":"")+" on "+(m.p.runner==="bottom"?"bottom":"side")+" runners":"")};
+US.cam=function(m){var p=m.p;return{x:p.w/2,y:p.hmax*.42,z:p.d/2,diag:Math.hypot(p.w,p.hmax,p.d),az:p.low==="left"?-.62:.62}};
+
+US.fill=function(p){
+  $("#us-low-"+p.low).checked=true;$("#us-sk-"+p.skirt).checked=true;
+  ["hmin","hmax","w","d","rail","skh","midh"].forEach(function(k){$("#us-"+k).value=p[k]});
+  ["bays","tall","dshelf","mid","method","grade","runner"].forEach(function(k){$("#us-"+k).value=p[k]});
+};
+US.read=function(){
+  return{low:$("#us-low-right").checked?"right":"left",hmin:numIn("us-hmin"),hmax:numIn("us-hmax"),w:numIn("us-w"),d:numIn("us-d"),
+    bays:$("#us-bays").value,tall:$("#us-tall").value,rail:clamp(numIn("us-rail")||70,40,120),
+    skirt:$("#us-sk-keep").checked?"keep":"remove",skh:numIn("us-skh"),grade:$("#us-grade").value,
+    mid:$("#us-mid").value,midh:clamp(numIn("us-midh")||900,300,1500),dshelf:$("#us-dshelf").value,method:$("#us-method").value,runner:$("#us-runner").value};
+};
+US.notes=function(p){
+  $("#lab-hmin").textContent="Min height ("+p.low+")";
+  $("#lab-hmax").textContent="Max height ("+(p.low==="left"?"right":"left")+")";
+  $("#us-skh").disabled=p.skirt!=="keep";$("#us-midh").disabled=p.mid==="none";$("#us-dshelf").disabled=p.tall!=="door";
+  $("#us-skirtnote").textContent=p.skirt==="keep"?"The unit sits on a levelled, battened base the height of the skirting, which also deals with an uneven floor. 120 mm is the common UK size; measure yours.":"The unit sits straight on the floor, so the floor needs to be sound and level and the skirting inside the opening comes off.";
+  $("#us-runnernote").textContent=p.runner==="bottom"?"Each carriage rolls on a pair of heavy-duty runners screwed to the "+(p.skirt==="keep"?"deck":"floor")+" underneath it. Carriages are wider but sit about 40 mm higher, and tall ones still get a side runner at the top as a guide. B&Q does not list these runners; search for heavy-duty undermount under-stairs runners.":"Each carriage hangs on 53 mm heavy-duty runners screwed to the partitions either side. Uses the B&Q runners and needs about 13 mm each side.";
+  $("#us-methodnote").textContent=p.method==="modular"?"Each bay is a self-contained carcass with its own two sides and a back. Build and test them in the workshop, carry them in, then screw them to each other, the floor and the walls.":"Partitions are fixed to the floor and stair underside one at a time, and neighbouring bays share a partition. Uses the least material but all the work happens on site.";
+  $("#us-gradenote").textContent=gradeNote(p.grade,"us");
+};
+function gradeNote(g,type){
+  return{premium:"Strongest and best looking inside, with clean edges that hold screws well. The most expensive option.",
+    standard:"Same sizes and strength for normal household loads at a lower sheet price. Faces are rougher, so sand and seal or paint the insides.",
+    mfc:type==="wr"?"White wipe-clean carcasses, shelves and drawers from 600 mm wide furniture boards, the usual material for fitted wardrobes. Any raised base stays in ply.":"White wipe-clean interior from 600 mm wide furniture boards. Partitions, shelves and rails in MFC; carriage end panels, bases and any raised base stay in ply. Bays are kept to 600 mm so shelves fit one board.",
+    budget:type==="wr"?"Cheapest. Carcasses and shelves in MR MDF; drawer boxes and any raised base stay in ply.":"Cheapest. Fixed partitions and shelves in MR MDF; the moving carriages and any raised base stay in ply because they take the racking and screw loads."}[g];
+}
+
+US.compute=function(p){
+  var m=newModel(p),add=m.add;
   if(!(p.hmin>=0)) m.errors.push("Enter a min height of 0 or more.");
   if(!(p.hmax>=400)) m.errors.push("Max height needs to be at least 400 mm to be worth building in.");
   if(p.hmax<=p.hmin) m.errors.push("Max height must be greater than min height. Check the two ends are the right way round.");
@@ -319,10 +607,8 @@ function compute(p){
   else if(p.hmax-B<400) m.errors.push("With the "+B+" mm raised base there is under 400 mm of height left.");
   if(m.errors.length) return m;
 
-  var T=18,G=3,RW=p.rail,FLOOR=B?3:10,TOPG=3,MINH=250;
-  var M=p.grade==="premium"?{part:"PLY18",car:"PLY18",shelf:"PLY18",deck:"PLY18"}:p.grade==="budget"?{part:"MDF18",car:"HWP18",shelf:"MDF18",deck:"HWP18"}:p.grade==="mfc"?{part:"MFC",car:"HWP18",rail:"MFC",shelf:"MFC",deck:"HWP18"}:{part:"HWP18",car:"HWP18",shelf:"HWP18",deck:"HWP18"};
-  if(!M.rail)M.rail=M.car;
-  m.M=M;var MH=p.midh;m.MH=MH;
+  var T=18,G=3,RW=p.rail,FLOOR=B?3:10,TOPG=3,MINH=250,bottom=p.runner==="bottom",y0=bottom?55:15;
+  var M=gradeMat(p.grade,"us");m.M=M;var MH=p.midh;m.MH=MH;
   var s=(p.hmax-p.hmin)/p.w, th=Math.atan(s), cos=Math.cos(th);
   var h=function(u){return p.hmin-B+s*u};
   var u0=p.hmin-B>=MINH?0:Math.ceil((MINH-(p.hmin-B))/s/5)*5;
@@ -338,30 +624,18 @@ function compute(p){
     if(p.hmax>2500)m.warnings.push("Furniture boards are 2500 mm long, shorter than the tallest partition.")}
   var cw=cwOf(n), Dp=p.d-20, pitch=cw+(modular?2*T:T), DpS=modular?Dp-6:Dp;
   var joint=function(k){return u0+k*pitch+(modular?0:T/2)};
-  var L=Math.min(1200,Math.floor((Dp-30)/50)*50);
-  var Lb=[350,650,750,1000].filter(function(x){return x<=L&&x>=L-50}).pop();if(Lb)L=Lb;
+  var Lmax=Math.min(1200,Math.floor((Dp-30)/50)*50),L;
+  if(bottom){L=[400,500,600,700,800,900,1000].filter(function(x){return x<=Lmax}).pop()||Lmax}
+  else{L=Lmax;var Lb=[350,650,750,800,1000].filter(function(x){return x<=L&&x>=L-50}).pop();if(Lb)L=Lb}
   if(cw>900) m.warnings.push("Bays are "+R(cw)+" mm wide. Fronts this wide are heavy and can bow; consider more bays.");
   if(u0>0) m.warnings.push("The first "+u0+" mm at the low end is under "+MINH+" mm high"+(B?" above the raised base":"")+", so it gets a fixed infill panel instead of a bay.");
-  Object.assign(m,{B:B,fw:B?"deck":"floor",T:T,G:G,RW:RW,FLOOR:FLOOR,TOPG:TOPG,s:s,th:th,cos:cos,h:h,u0:u0,n:n,cw:cw,Dp:Dp,L:L,parts_pos:[],modular:modular,pitch:pitch,DpS:DpS});
-
-  function add(bay,name,qty,mat,len,wid,note){m.parts.push({bay:bay,name:name,qty:qty,mat:mat,len:R(len),wid:wid==null?null:R(wid),note:note||""})}
+  Object.assign(m,{B:B,fw:B?"deck":"floor",T:T,G:G,RW:RW,FLOOR:FLOOR,TOPG:TOPG,s:s,th:th,cos:cos,h:h,u0:u0,n:n,cw:cw,Dp:Dp,L:L,parts_pos:[],modular:modular,pitch:pitch,DpS:DpS,y0:y0,bottom:bottom});
   var deg=(th*180/Math.PI).toFixed(1);
 
-  // raised base
-  if(B){
-    var stock=[184,140,89,63,38].filter(function(x){return x<=B-21})[0]||38, pack=B-18-stock, Df=p.d-38;
-    var ju=[];for(var j=0;j<=n;j++){ju.push(Math.min(p.w-39,Math.max(39,joint(j))));if(j<n&&cw>500)ju.push(u0+j*pitch+T+cw/2)}
-    if(u0>300)ju.unshift(Math.max(39,u0/2));
-    var pieces=Math.ceil((p.w-40)/2440);
-    m.base={stock:stock,pack:pack,Df:Df,ju:ju.map(R)};
-    add("Base","Front and back rail",2,"CLS",p.w-40,stock,"On edge, packed level");
-    add("Base","Cross joist",ju.length,"CLS",Df-76,stock,"Between the rails, one under each partition");
-    add("Base","Deck",pieces,M.deck,(p.w-40)/pieces,p.d-38,"Butts the skirting at the back and ends"+(pieces>1?"; join over a joist":""));
-    m.warnings.push("Keeping the skirting raises everything onto a "+B+" mm levelled base, so usable height is "+B+" mm less than measured.");
-  }
+  if(B){var ju=[];for(var j=0;j<=n;j++){ju.push(joint(j));if(j<n&&cw>500)ju.push(u0+j*pitch+T+cw/2)}if(u0>300)ju.push(u0/2);addBase(m,p.w,p.d,ju,B,M.deck)}
   // fixed structure
-  var panels=[];
-  if(modular)for(var k=0;k<n;k++){panels.push({u:u0+k*pitch,name:"B"+(k+1)+" low side",bay:"B"+(k+1),lab:"Module side, low"},{u:u0+k*pitch+T+cw,name:"B"+(k+1)+" high side",bay:"B"+(k+1),lab:"Module side, high"})}
+  var panels=[],k;
+  if(modular)for(k=0;k<n;k++){panels.push({u:u0+k*pitch,name:"B"+(k+1)+" low side",bay:"B"+(k+1),lab:"Module side, low"},{u:u0+k*pitch+T+cw,name:"B"+(k+1)+" high side",bay:"B"+(k+1),lab:"Module side, high"})}
   else for(k=0;k<=n;k++)panels.push({u:u0+k*pitch,name:"P"+(k+1),bay:"Frame",lab:"Partition P"+(k+1),end:k===0||k===n});
   m.pname=panels.map(function(x){return x.name});
   panels.forEach(function(pn){
@@ -370,7 +644,7 @@ function compute(p){
     if(M.part==="MFC"&&DpS>600){var nb=Math.ceil(DpS/600),rem=DpS-600*(nb-1);m.split=nb;
       add(pn.bay,pn.lab+" full board",nb-1,"MFC",ph,600,"Factory edge to the front");
       add(pn.bay,pn.lab+" rear strip",1,"MFC",ph,rem,"Dowel and glue edge to edge to make "+DpS+" deep");
-    }else add(pn.bay,pn.lab,1,M.part,DpS,ph,modular?"Runner fixes to the inside face":pn.end?"End panel, screw to wall":"Runners fix to both faces");
+    }else add(pn.bay,pn.lab,1,M.part,DpS,ph,modular?(bottom?"":"Runner fixes to the inside face"):pn.end?"End panel, screw to wall":(bottom?"":"Runners fix to both faces"));
   });
   if(modular){
     for(k=0;k<n;k++){var mid="B"+(k+1),ms=u0+k*pitch;
@@ -388,7 +662,8 @@ function compute(p){
     add("Infill","Infill fixing batten",2,"BAT",Math.max(100,u0-60),null,"Floor and stair underside, set back 18");
   }
 
-  var runners={}, latches=0, hinges=0, pins=0;
+  var side={},under={},latches=0,hinges=0,pins=0;
+  m.bays=[];
   for(k=0;k<n;k++){
     var id="B"+(k+1), a=u0+k*pitch+T, b=a+cw;
     var fa=k===0?(u0>0?u0+G/2:G):joint(k)+G/2;
@@ -399,7 +674,6 @@ function compute(p){
     if(k===n-1&&p.tall==="door"&&!door) m.warnings.push("The tallest bay is under 1000 mm, so it stays a pull-out rather than a door cupboard.");
     bay.type=door?"Door cupboard":"Pull-out";
 
-    // shaker front
     add(id,"Front backer",1,"MDF12",fw,hHi,"Tapers to "+R(hLo)+" on the low side");
     add(id,"Stile, high side",1,"MDF6",hHi,RW,"Top cut at "+deg+"°, length to long point");
     add(id,"Stile, low side",1,"MDF6",hLo+s*RW,RW,"Top cut at "+deg+"°, length to long point");
@@ -411,26 +685,23 @@ function compute(p){
       var z=400; while(p.dshelf!=="no"&&z<=h(a)-250){bay.shelves.push(R(cw-2));bay.shelfList.push({z:z,w:Math.floor(cw-2)});z+=400}
       bay.hinges=hHi<=900?2:hHi<=1600?3:hHi<=2000?4:5;
       if(bay.shelves.length) add(id,"Adjustable shelf",bay.shelves.length,M.part,Math.floor(cw-2),Dp-20,"On shelf pins, 400 spacing");
-      pins+=bay.shelves.length*4;
-      hinges+=hHi<=900?2:hHi<=1600?3:hHi<=2000?4:5;
-      latches+=hHi>1500?2:1;
+      pins+=bay.shelves.length*4;hinges+=bay.hinges;latches+=hHi>1500?2:1;
       bay.carW=null;
     }else{
-      var cwc=cw-26, uL=a+13, pL=h(uL)-40, pH=h(uL+cwc)-40, railH=Math.min(150,Math.floor(pL-20));
+      var cwc=bottom?cw-10:cw-26, uL=a+(bottom?5:13), pL=h(uL)-25-y0, pH=h(uL+cwc)-25-y0, railH=Math.min(150,Math.floor(pL-20));
       bay.carW=cwc;bay.pL=pL;bay.pH=pH;bay.uL=uL;bay.railH=railH;bay.stretch=pH>1000;
       bay.rating=pH<600?45:pH<1200?70:100;
       add(id,"Carriage sub-front",1,M.car,Math.floor(cwc),Math.floor(pH),"Tapers to "+Math.floor(pL)+" on the low side");
       add(id,"Carriage back",1,M.car,Math.floor(cwc),Math.floor(pH),"Tapers to "+Math.floor(pL)+" on the low side");
-      add(id,"Carriage side rail",2,M.rail,L-2*T,railH,"Runner fixes to outer face");
-      add(id,"Carriage base",1,M.car,L-2*T,Math.floor(cwc-2*T),"Between side rails");
+      add(id,"Carriage side rail",2,M.rail,L-2*T,railH,bottom?"Stiffens the base; runners sit underneath":"Runner fixes to outer face");
+      add(id,"Carriage base",1,M.car,L-2*T,Math.floor(cwc-2*T),bottom?"Between side rails; runners screw to its underside":"Between side rails");
       for(z=400;z<=pH-250;z+=350){
         var xs=Math.max(0,(z+120-pL)/s), sw=Math.floor(cwc-xs);
         if(sw>=200){bay.shelves.push(sw);bay.shelfList.push({z:z,w:sw});add(id,"Shelf at "+z,1,M.shelf,L-2*T,sw,sw<Math.floor(cwc)?"Narrowed to clear the rake, sits to the high side":"Full width")}
       }
-      var nr=2;
-      if(pH>1000){add(id,"Top stretcher",1,M.rail,L-2*T,100,"High side, top, carries the stabiliser runner");nr=3}
-      bay.runners=nr;
-      var key=L+"|"+bay.rating; runners[key]=(runners[key]||0)+nr;
+      if(pH>1000)add(id,"Top stretcher",1,M.rail,L-2*T,100,"High side, top, carries the "+(bottom?"top guide":"stabiliser")+" runner");
+      if(bottom){under[L]=(under[L]||0)+2;if(bay.stretch)side[L]=(side[L]||0)+1;bay.runners=bay.stretch?3:2}
+      else{var nr=bay.stretch?3:2;bay.runners=nr;side[L]=(side[L]||0)+nr}
       latches+=fw>=450?2:1;
     }
     m.bays.push(bay);
@@ -440,43 +711,25 @@ function compute(p){
   if(L<400) m.warnings.push("Only "+L+" mm runners fit this depth, so the pull-outs are shallow.");
   if(n>0&&m.bays[n-1].type==="Pull-out"&&m.bays[n-1].pH>1700&&cw<450) m.warnings.push("The tallest pull-out is tall and narrow. Load heavy items low so it does not rack on its runners.");
 
-  // sheets
-  var area={};m.parts.forEach(function(q){if(q.wid!=null&&q.mat!=="CLS")area[q.mat]=(area[q.mat]||0)+q.len*q.wid*q.qty});
-  m.sheets=Object.keys(area).map(function(k){return k==="MFC"?{mat:k,n:Math.ceil(area[k]*1.3/1.5e6),label:"White MFC furniture board, 2500 × 600 × 18 mm",note:(area[k]/1e6).toFixed(2)+" m² of parts plus 30% waste"}:
-    {mat:k,n:Math.ceil(area[k]*1.15/(2440*1220)),label:MAT[k]+" sheet, 2440 × 1220",note:(area[k]/1e6).toFixed(2)+" m² of parts plus 15% waste"}});
-  var bat=0;m.parts.forEach(function(q){if(q.mat==="BAT")bat+=q.len*q.qty});
-  m.batten=bat;var cl=0;m.parts.forEach(function(q){if(q.mat==="CLS")cl+=q.len*q.qty});m.clsLen=cl;
-
-  // hardware
-  Object.keys(runners).sort().forEach(function(key){var x=key.split("|");
-    m.hardware.push([runners[key],"Full-extension side-mount runner, "+x[0]+" mm, rated "+x[1]+" kg per pair or more","Sold in pairs; qty is single runners","RUN"+x[0]])});
-  m.hardware.push([latches,"Heavy-duty push-to-open (touch) latch","Fix behind each front, on a partition edge","LATCH"]);
-  if(hinges){m.hardware.push([hinges,"110° push-to-open concealed hinge, full overlay","On the tall edge of the door","HINGE"]);
-    if(pins)m.hardware.push([pins,"5 mm shelf pin","","-"])}
+  Object.keys(under).forEach(function(l){m.hw(under[l],"Heavy-duty bottom-mount under-stairs runner, "+l+" mm, 100 kg or more per pair","Screwed to the "+(B?"deck":"floor")+" under each carriage; sold in pairs, qty is single runners","")});
+  Object.keys(side).forEach(function(l){m.hw(side[l],"Heavy-duty 53 mm side-mount runner, "+l+" mm, 100 kg per pair",bottom?"Top guide on tall carriages; sold in pairs, qty is single runners":"Sold in pairs; qty is single runners","RUN"+l)});
+  m.hw(latches,"Heavy-duty push-to-open (touch) latch","Fix behind each front, on a partition edge","LATCH");
+  if(hinges){m.hw(hinges,"110° push-to-open concealed hinge, full overlay","On the tall edge of the door","HINGE");m.hw(pins,"5 mm shelf pin","","")}
   var fix=0;m.parts.forEach(function(q){if(q.mat==="BAT"&&q.name!=="Transport brace")fix+=q.qty*(Math.ceil(q.len/400)+1)});
-  if(fix)m.hardware.push([fix,"Floor, wall and stair fixings for battens","Match to substrate: plugs for masonry, 5 x 70 screws for timber","-"]);
-  if(modular){m.hardware.push([4*n,"Steel angle bracket, about 40 mm","Per module: two to the "+(B?"deck":"floor")+" and two to the stair underside","-"]);
-    if(n>1)m.hardware.push([6*(n-1),"4 x 30 screw for joining modules","Six per joint, through one side into its neighbour","-"]);
-    m.hardware.push([2*n+8,"Wall fixings","Two through each top back rail and four through each end side","-"])}
-  if(B){m.hardware.push([m.base.ju.length*4,"5 x 100 screw","Base frame joints, two per joint","S5100"]);
-    m.hardware.push([1,"Pack of plastic shims or ply packers","About "+m.base.pack+" mm under the frame, more where the floor dips","-"]);
-    m.hardware.push([1,"Skirting board, "+R(p.w)+" x "+B+" mm","Reuse the piece from the front of the opening, or match the existing profile","SKIRT"])}
-  m.hardware.push([m.bays.length*8,"4 x 30 screw","Front to sub-front or hinge side, from inside so it can be adjusted","-"]);
-  m.hardware.push([1,"Box of 4 x 40 screws","All carcass joints glued and screwed","S440"]);
-  m.hardware.push([1,"PVA wood glue","","-"]);
-  if(M.part==="MFC")m.hardware.push([1,"White iron-on edging tape, 18 mm"+(m.split?", and 8 mm dowels":""),"For cut edges"+(m.split?" and partition joints":""),"-"]);
+  m.hw(fix,"Floor, wall and stair fixings for battens","Match to substrate: plugs for masonry, 5 × 70 screws for timber","");
+  if(modular){m.hw(4*n,"Steel angle bracket, about 40 mm","Per module: two to the "+(B?"deck":"floor")+" and two to the stair underside","");
+    m.hw(6*(n-1),"4 × 30 mm wood screw","Joining modules, six per joint","");
+    m.hw(2*n+8,"Wall fixings","Two through each top back rail and four through each end side","")}
+  m.hw(m.bays.length*8,"4 × 30 mm wood screw","Fronts to sub-fronts or hinge side, from inside so they can be adjusted","");
+  finishHardware(m);
   m.deg=deg;
+  var nrun=0;m.bays.forEach(function(b){nrun+=b.runners||0});
+  m.tiles=[[n,"bays, "+R(cw)+" mm clear"],[nrun,(bottom?"runners (bottom-mount), ":"runners, ")+L+" mm"]];
+  m.pill="Rake "+deg+"°";
   return m;
-}
+};
 
-/* ---------- drawing ---------- */
-function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function dimH(x1,x2,y,txt,fs){var t=fs*.35;
-  return '<path class="s-dim" d="M'+x1+' '+y+'H'+x2+'M'+x1+' '+(y-t)+'v'+2*t+'M'+x2+' '+(y-t)+'v'+2*t+'"/><text class="t-dim" font-size="'+fs+'" text-anchor="middle" x="'+(x1+x2)/2+'" y="'+(y+fs*1.15)+'">'+esc(txt)+'</text>'}
-function dimV(x,y1,y2,txt,fs,side){var t=fs*.35,tx=x+side*fs*.6;
-  return '<path class="s-dim" d="M'+x+' '+y1+'V'+y2+'M'+(x-t)+' '+y1+'h'+2*t+'M'+(x-t)+' '+y2+'h'+2*t+'"/><text class="t-dim" font-size="'+fs+'" text-anchor="middle" transform="translate('+tx+' '+(y1+y2)/2+') rotate(-90)" dy="'+(side>0?fs*.75:0)+'">'+esc(txt)+'</text>'}
-
-function drawElevation(m){
+US.drawA=function(m){
   var p=m.p,W=p.w,H=p.hmax,big=Math.max(W,H),fs=big*.036,pad=fs*3.4;
   var B=m.B,X=function(u){return p.low==="left"?u:W-u},Y=function(z){return H-B-z};
   var pts=function(a){return a.map(function(q){return X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)}).join(" ")};
@@ -500,9 +753,9 @@ function drawElevation(m){
   if(p.hmin>0)o+=dimV(lowX+sl*fs*1.1,H-p.hmin,H,R(p.hmin),fs,sl);
   o+=dimV(highX-sl*fs*1.1,0,H,R(H),fs,-sl);
   return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(W+2*pad)+' '+(H+fs*5.6)+'" role="img" aria-label="Front elevation showing '+m.n+' shaker fronts under the stair rake">'+o+'</svg>';
-}
+};
 
-function drawPlan(m){
+US.drawB=function(m){
   var p=m.p,W=p.w,D=p.d,fs=Math.max(W,D)*.036,pad=fs*3.4;
   var doorBay=m.bays.filter(function(b){return b.type==="Door cupboard"})[0];
   var extra=doorBay?Math.min(doorBay.fw,W*.5):0;
@@ -515,7 +768,7 @@ function drawPlan(m){
     o+=rect(b.fa,b.fb,D-18,D,"s-front");
     if(b.carW!=null){
       o+=rect(b.uL,b.uL+b.carW,D-20-m.L,D-20,"s-car");
-      [b.a+6,b.b-6].forEach(function(u){o+='<line class="s-run" x1="'+X(u)+'" x2="'+X(u)+'" y1="'+(D-20-m.L)+'" y2="'+(D-20)+'"/>'});
+      (m.bottom?[b.uL+40,b.uL+b.carW-40]:[b.a+6,b.b-6]).forEach(function(u){o+='<line class="s-run" x1="'+X(u)+'" x2="'+X(u)+'" y1="'+(D-20-m.L)+'" y2="'+(D-20)+'"/>'});
     }else{
       o+=rect(b.a+1,b.b-1,10,m.Dp-10,"s-dash");
       var hx=X(b.fb),sx=X(b.fa),r=b.fw,sweep=p.low==="left"?1:0;
@@ -529,74 +782,32 @@ function drawPlan(m){
   var b0=m.bays.filter(function(b){return b.carW!=null})[0];
   if(b0){var lx=X(0)-side*fs*1.1;o+=dimV(lx,D-20-m.L,D-20,m.L+" runner",fs*.85,-side)}
   return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(W+2*pad)+' '+(D+extra+fs*2.4)+'" role="img" aria-label="Plan view showing partitions, carriages and runners">'+o+'</svg>';
-}
+};
 
-/* ---------- tables ---------- */
-function td(v,c){return '<td'+(c?' class="'+c+'"':'')+'>'+esc(v)+'</td>'}
-function renderTables(m){
-  var o='<table><thead><tr><th>Bay</th><th>Type</th><th class="n">Front W</th><th class="n">Front H low / high</th><th class="n">Carriage W x D</th><th class="n">Carriage H low / high</th><th class="n">Shelves</th><th>Runners</th></tr></thead><tbody>';
+US.schedule=function(m){
+  var o='<table><thead><tr><th>Bay</th><th>Type</th><th class="n">Front W</th><th class="n">Front H low / high</th><th class="n">Carriage W × D</th><th class="n">Carriage H low / high</th><th class="n">Shelves</th><th>Runners</th></tr></thead><tbody>';
   m.bays.forEach(function(b){
+    var run=b.carW==null?(m.p.tall==="door"?"Hinged, push-to-open":""):m.bottom?"2 × "+m.L+" mm bottom-mount"+(b.stretch?" + top guide":""):b.runners+" × "+m.L+" mm side-mount";
     o+='<tr>'+td(b.id)+td(b.type)+td(R(b.fw),"n")+td(R(b.hLo)+" / "+R(b.hHi),"n")+
-      td(b.carW!=null?Math.floor(b.carW)+" x "+m.L:"n/a","n")+td(b.carW!=null?Math.floor(b.pL)+" / "+Math.floor(b.pH):"n/a","n")+
-      td(b.shelves.length,"n")+td(b.carW!=null?b.runners+" x "+m.L+" mm, "+b.rating+" kg":"Hinged, push-to-open")+'</tr>'});
-  $("#baytable").innerHTML=o+'</tbody></table>';
+      td(b.carW!=null?Math.floor(b.carW)+" × "+m.L:"n/a","n")+td(b.carW!=null?Math.floor(b.pL)+" / "+Math.floor(b.pH):"n/a","n")+
+      td(b.shelves.length,"n")+td(run)+'</tr>'});
+  return o+'</tbody></table>';
+};
 
-  o='<table><thead><tr><th>Part</th><th>For</th><th class="n">Qty</th><th class="n">Length</th><th class="n">Width</th><th>Notes</th></tr></thead><tbody>';
-  Object.keys(MAT).forEach(function(k){
-    var rows=m.parts.filter(function(q){return q.mat===k});if(!rows.length)return;
-    o+='<tr class="grp"><td colspan="6">'+esc(MAT[k].replace(" x "," × "))+'</td></tr>';
-    rows.forEach(function(q){o+='<tr>'+td(q.name)+td(q.bay)+td(q.qty,"n")+td(q.len,"n")+td(q.wid==null?"":q.wid,"n")+td(q.note,"small")+'</tr>'})});
-  $("#cuttable").innerHTML=o+'</tbody></table>';
-
-  o='<table><thead><tr><th class="n">Qty</th><th>Item</th><th>Notes</th><th>Buy</th></tr></thead><tbody>';
-  m.sheets.forEach(function(sh){o+='<tr>'+td(sh.n,"n")+td(sh.label)+td(sh.note,"small")+buy(sh.mat)+'</tr>'});
-  o+='<tr>'+td((m.batten/1000*1.1).toFixed(1)+" m","n")+td("25 × 38 mm planed batten")+td("Includes 10% waste","small")+buy("BAT")+'</tr>';
-  if(m.B)o+='<tr>'+td((m.clsLen/1000*1.1).toFixed(1)+" m","n")+td("38 × "+m.base.stock+" mm planed structural timber (CLS)")+td("Base frame, includes 10% waste","small")+buy("CLS"+m.base.stock)+'</tr>';
-  m.hardware.forEach(function(x){o+='<tr>'+td(x[0],"n")+td(x[1])+td(x[2],"small")+buy(x[3])+'</tr>'});
-  $("#hwtable").innerHTML=o+'</tbody></table><p class="status" style="margin-top:10px">Links open B&Q product pages found on 13 November 2026. Stock and prices change, so check each page; marketplace items are sold by other sellers through B&Q. B&Q single sheets are standard MDF, not moisture resistant.</p>';
-
-}
-
-function csv(m){
-  var rows=[["Material","Part","For","Qty","Length mm","Width mm","Notes"]];
-  m.parts.forEach(function(q){rows.push([MAT[q.mat],q.name,q.bay,q.qty,q.len,q.wid==null?"":q.wid,q.note])});
-  return rows.map(function(r){return r.map(function(c){c=String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
-}
-
-
-/* ---------- build guide ---------- */
-function mini(w,hl,hh,low,inner,label){
-  var fs=Math.max(w,hh)*.075,pad=fs*3.2,X=function(u){return low==="left"?u:w-u},Y=function(z){return hh-z},top=function(u){return hl+(hh-hl)*u/w};
-  var P=function(a){return a.map(function(q){return X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)}).join(" ")};
-  var o='<polygon class="s-front" points="'+P([[0,0],[w,0],[w,hh],[0,hl]])+'"/>'+(inner?inner(P,X,Y,top,fs):"");
-  var sl=low==="left"?-1:1;
-  o+=dimH(0,w,hh+fs*.8,R(w),fs)+dimV(X(0)+sl*fs*1.1,Y(hl),Y(0),R(hl),fs,sl)+dimV(X(w)-sl*fs*1.1,Y(hh),Y(0),R(hh),fs,-sl);
-  return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(w+2*pad)+' '+(hh+fs*3.4)+'" role="img" aria-label="'+esc(label)+'">'+o+'</svg>';
-}
-function li(q,t){return "<li><b>"+esc(q)+"</b> "+esc(t)+"</li>"}
-function renderGuide(m){
+US.guide=function(m){
   var p=m.p,T=m.T,RW=m.RW,L=m.L,deg=m.deg,anyDoor=m.bays.some(function(b){return b.carW==null}),anyPull=m.bays.some(function(b){return b.carW!=null});
-  var hi=p.low==="left"?"right":"left",B=m.B,fl=m.fw;
-  $("#tools").textContent="You will need: tape, long spirit level, sliding bevel, track saw or circular saw with a guide rail, drill-driver with countersink, clamps, pin nailer or panel pins, "+(anyDoor?"35 mm hinge-boring bit, 5 mm shelf-pin jig, ":"")+"filler, primer and paint. Sizes are in millimetres and assume the measurements above are taken at the finished face of the opening.";
+  var hi=p.low==="left"?"right":"left",B=m.B,fl=m.fw,bottom=m.bottom;
+  m.tools="You will need: tape, long spirit level, sliding bevel, track saw or circular saw with a guide rail, drill-driver with countersink, clamps, pin nailer or panel pins, "+(anyDoor?"35 mm hinge-boring bit, 5 mm shelf-pin jig, ":"")+"filler, primer and paint. Sizes are in millimetres and assume the measurements above are taken at the finished face of the opening.";
   var stages=[];
-  // 1
   var mod=m.modular,pos=mod?m.bays.map(function(b){return li(b.id+" module","from "+R(b.a-T)+" to "+R(b.b+T)+" mm from the "+p.low+" wall")}).join(""):
     m.parts_pos.map(function(pk,k){return li(m.pname[k],"near face "+R(pk)+" mm from the "+p.low+" wall, far face "+R(pk+T)+" mm")}).join("");
   stages.push({t:"Survey and mark out",steps:[
     "Set a sliding bevel to the rake of "+deg+"° and hold it against the stair underside in a few places. If the stairs are not a straight rake, use the tightest height you find.",
-    "Check the floor for level across the "+R(p.w)+" mm width and the "+R(p.d)+" mm depth, and note the highest point. "+(B?"The raised base in stage 2 takes out any fall or unevenness.":mod?"Pack under the module sides on site to take up any fall.":"Pack the floor battens later to take up any fall."),
-    "Snap a line "+(B?"on the deck, once the base in stage 2 is down,":"on the floor")+" 20 mm behind the finished face of the opening. Every "+(mod?"module":"partition")+"'s front edge stops on this line, which leaves room for the 18 mm fronts to sit flush.",
+    "Check the floor for level across the "+R(p.w)+" mm width and the "+R(p.d)+" mm depth, and note the highest point. "+(B?"The raised base in the next stage takes out any fall or unevenness.":mod?"Pack under the module sides on site to take up any fall.":"Pack the floor battens later to take up any fall.")+(bottom?" Bottom-mount runners need a flat, level surface to run true.":""),
+    "Snap a line "+(B?"on the deck, once the base is down,":"on the floor")+" 20 mm behind the finished face of the opening. Every "+(mod?"module":"partition")+"'s front edge stops on this line, which leaves room for the 18 mm fronts to sit flush.",
     "Measuring from the "+p.low+" (low) wall, mark each "+(mod?"module":"partition")+" on that line and square the marks back to the rear wall:"],
-    after:'<ul class="card" style="list-style:none;padding:12px">'+pos+"</ul>"+(m.u0>0?'<p class="tools">The first '+m.u0+" mm from the "+p.low+" wall is too low to use. It is closed with the fixed infill panel in the last stage.</p>":"")});
-  if(B){var bs=m.base;
-    stages.push({t:"Build the levelled base",steps:[
-      "Leave the skirting on the back and side walls where it is. If a length runs across the front of the opening, prise it off in one piece and keep it for the last stage.",
-      "From 38 × "+bs.stock+" mm timber cut 2 rails at "+R(p.w-40)+" mm and "+bs.ju.length+" cross joists at "+R(bs.Df-76)+" mm. Stand them on edge and screw through the rails into each joist end with two 5 × 100 screws. Centre the joists at these distances from the "+p.low+" end of the rails: "+bs.ju.map(function(u){return u-20}).join(", ")+" mm.",
-      "Set the frame in the opening with its front face 18 mm behind the finished face, clear of the skirting behind and at each end.",
-      "Pack under the frame with shims until the top is level both ways and sits "+(B-18)+" mm above the floor at the floor's highest point (about "+bs.pack+" mm of packing there, more in the dips). Pack under every joist end so nothing rocks.",
-      "Check for pipes and cables, then screw down through the frame and packers into the floor at about 600 mm centres.",
-      "Glue and screw the "+MAT[m.M.deck]+" deck, "+R(p.w-40)+" × "+R(p.d-38)+" mm, to the frame. Its top should finish level with the top of the "+B+" mm skirting. Everything from here on is built off this deck."]})}
-  // 2
+    after:listCard(pos)+(m.u0>0?'<p class="tools">The first '+m.u0+" mm from the "+p.low+" wall is too low to use. It is closed with the fixed infill panel in the last stage.</p>":"")});
+  if(B)stages.push(baseStage(m,p.low));
   var splitTxt=m.split?"Each side panel is too deep for one 600 mm board, so make it from "+m.split+" pieces. Lay them face down on a flat floor, glue the long edges, join with 8 mm dowels or biscuits every 150 mm, clamp and leave overnight. Keep a factory edge at the front.":"";
   var mfcTxt=m.M.part==="MFC"?"Cut melamine board with a fine-tooth blade, scoring the cut line first to stop chipping, and iron white edging tape onto every cut edge that will show.":"";
   if(mod){
@@ -610,20 +821,19 @@ function renderGuide(m){
       "Stand the two sides on their front edges. Glue and screw the back rails between them, flush with the rear edges: one at the bottom, one level with the top of the low side. Use two 4 × 40 screws through each side into each rail end.",
       "Measure the diagonals across the back and nudge the carcass until they match. Then glue and pin the 6 mm back panel to the rear edges of the sides and rails, its taper rising towards the "+hi+". The back panel is what keeps the module square while you carry it.",
       "Screw the temporary brace across the front at the bottom so the sides stay parallel. It comes off once the module is fixed on site.",
-      "Check each opening measures "+R(m.cw)+" mm at the front, back, top and bottom. The runners need parallel sides.",
+      "Check each opening measures "+R(m.cw)+" mm at the front, back, top and bottom."+(bottom?"":" The runners need parallel sides."),
       "Label each module and mark which side is the low one."],after:'<div class="cards">'+mc+"</div>"});
   }else{
-  var plist=m.parts_pos.map(function(pk,k){return li(m.pname[k],m.Dp+" deep × "+Math.floor(m.h(pk)-5)+" high")}).join("");
-  stages.push({t:"Build the fixed frame",steps:[
-    "Cut the "+(m.n+1)+" partitions from "+MAT[m.M.part]+". They are plain rectangles, each a different height:",
-    splitTxt?splitTxt+" The floor and head battens and the runners bridge the joint once fitted.":"",mfcTxt,
-    "Cut "+(2*(m.n+1))+" battens at "+m.Dp+" mm. Screw a floor batten on the low side of each partition mark, running front to back, and a head batten directly above it on the stair underside. Use a level to plumb one above the other.",
-    "Glue and screw each partition to its two battens with 4 × 40 screws at 200 mm centres. Screw the two end partitions to the walls as well.",
-    "Cut "+m.n+" back tie rail"+(m.n>1?"s":"")+" at "+Math.floor(m.cw)+" × 100 mm and screw one between each pair of partitions at the back, level with the top of the lower partition. This locks the openings at "+R(m.cw)+" mm clear.",
-    "Check each opening measures "+R(m.cw)+" mm at the front, back, top and bottom. Fix any that are out now; the runners need parallel sides."],
-    afterStep:{0:'<ul class="card" style="list-style:none;padding:12px">'+plist+"</ul>"}});
+    var plist=m.parts_pos.map(function(pk,k){return li(m.pname[k],m.Dp+" deep × "+Math.floor(m.h(pk)-5)+" high")}).join("");
+    stages.push({t:"Build the fixed frame",steps:[
+      "Cut the "+(m.n+1)+" partitions from "+MAT[m.M.part]+". They are plain rectangles, each a different height:",
+      splitTxt?splitTxt+" The floor and head battens and the runners bridge the joint once fitted.":"",mfcTxt,
+      "Cut "+(2*(m.n+1))+" battens at "+m.Dp+" mm. Screw a floor batten on the low side of each partition mark, running front to back, and a head batten directly above it on the stair underside. Use a level to plumb one above the other.",
+      "Glue and screw each partition to its two battens with 4 × 40 screws at 200 mm centres. Screw the two end partitions to the walls as well.",
+      "Cut "+m.n+" back tie rail"+(m.n>1?"s":"")+" at "+Math.floor(m.cw)+" × 100 mm and screw one between each pair of partitions at the back, level with the top of the lower partition. This locks the openings at "+R(m.cw)+" mm clear.",
+      "Check each opening measures "+R(m.cw)+" mm at the front, back, top and bottom. Fix any that are out now"+(bottom?".":"; the runners need parallel sides.")],
+      afterStep:{0:listCard(plist)}});
   }
-  // 3
   var cards=m.bays.map(function(b){
     if(b.carW==null){
       return '<div class="card"><h4>'+b.id+' door cupboard</h4><ul>'+(b.shelfList.length?li(b.shelfList.length+" ×","shelf "+b.shelfList[0].w+" × "+(m.Dp-20)+", "+MAT[m.M.part])+
@@ -640,24 +850,36 @@ function renderGuide(m){
     if(b.stretch)ul+=li("1 ×","top stretcher "+(L-2*T)+" × 100");
     return '<div class="card"><h4>'+b.id+' carriage</h4>'+svg+'<ul>'+ul+'</ul></div>'}).join("");
   stages.push({t:"Make the "+(anyPull?"carriages":"cupboard shelves"),steps:anyPull?[
-    "Each pull-out is a carriage "+Math.floor(m.cw-26)+" mm wide and "+L+" mm deep, built from "+MAT[m.M.car]+(m.M.shelf!==m.M.car?" with "+MAT[m.M.shelf]+" shelves"+(m.M.rail!==m.M.car?" and side rails":""):"")+". The cards below give the pieces for each bay; the drawing is the end panel seen from the front, with shelf heights marked.",
+    "Each pull-out is a carriage "+Math.floor(m.bays.filter(function(b){return b.carW!=null})[0].carW)+" mm wide and "+L+" mm deep, built from "+MAT[m.M.car]+(m.M.shelf!==m.M.car?" with "+MAT[m.M.shelf]+" shelves"+(m.M.rail!==m.M.car?" and side rails":""):"")+". The cards below give the pieces for each bay; the drawing is the end panel seen from the front, with shelf heights marked.",
     "Cut the two end panels for a bay as a pair: clamp them together, mark the taper with the bevel and cut both at once so they match exactly.",
-    "Glue and screw the two side rails to the long edges of the base, bottom edges flush, rails on the outside. This makes a shallow tray.",
+    "Glue and screw the two side rails to the long edges of the base, bottom edges flush, rails on the outside. This makes a shallow tray."+(bottom?" Keep the underside of the tray flat; the runners screw to it.":""),
     "Stand the tray between the two end panels, bottom edges flush, and glue and screw through the panels into the tray ends. The taper on both panels must rise towards the "+hi+".",
     "Mark the shelf heights on the inside of both end panels and screw through into the shelf ends. Narrow shelves sit hard against the "+hi+" (high) edge."+(m.bays.some(function(b){return b.stretch})?" On tall carriages fix the top stretcher on edge between the panels at the very top of the high side, its outer face flush with the panel edges.":""),
     "Measure the diagonals of the tray before the glue sets. Equal diagonals mean a square carriage that will run true."]:
     ["Follow the card below for the door cupboard."],after:'<div class="cards">'+cards+"</div>"});
-  // 4
-  var rl=m.bays.filter(function(b){return b.carW!=null}).map(function(b){
-    return li(b.id,"lower pair centred "+R(15+b.railH/2)+" mm above the "+(mod?"bottom of the sides":fl)+" on "+b.lo+" and "+b.hi+(b.stretch?"; stabiliser centred "+R(15+b.pH-50)+" mm above the "+(mod?"bottom":fl)+" on "+b.hi+" only":""))}).join("");
-  if(anyPull)stages.push({t:mod?"Fit runners and test in the workshop":"Fit runners and hang the carriages",steps:[
-    "Separate each "+L+" mm runner into its cabinet half and its drawer half.",
-    "Screw the cabinet halves to the "+(mod?"inside of the module sides":"partitions")+", dead level, front end flush with the front edge, at these heights:",
-    "Screw the drawer halves to the carriage: centred on the outside of each side rail"+(m.bays.some(function(b){return b.stretch})?", and centred on the outside of the top stretcher,":"")+" front end flush with the face of the sub-front.",
-    "Slide each carriage in until the runners click. It should clear the "+fl+" by 15 mm and the stair underside by about 25 mm, and roll fully out without rubbing.",
-    mod?"Once every carriage runs cleanly, release the runners and lift the carriages out. Modules travel empty.":""],
-    afterStep:{1:'<ul class="card" style="list-style:none;padding:12px">'+rl+"</ul>"}});
-  // 5
+  var pulls=m.bays.filter(function(b){return b.carW!=null});
+  if(anyPull&&!bottom){
+    var rl=pulls.map(function(b){
+      return li(b.id,"lower pair centred "+R(15+b.railH/2)+" mm above the "+(mod?"bottom of the sides":fl)+" on "+b.lo+" and "+b.hi+(b.stretch?"; stabiliser centred "+R(15+b.pH-50)+" mm above the "+(mod?"bottom":fl)+" on "+b.hi+" only":""))}).join("");
+    stages.push({t:mod?"Fit runners and test in the workshop":"Fit runners and hang the carriages",steps:[
+      "Separate each "+L+" mm runner into its cabinet half and its drawer half.",
+      "Screw the cabinet halves to the "+(mod?"inside of the module sides":"partitions")+", dead level, front end flush with the front edge, at these heights:",
+      "Screw the drawer halves to the carriage: centred on the outside of each side rail"+(m.bays.some(function(b){return b.stretch})?", and centred on the outside of the top stretcher,":"")+" front end flush with the face of the sub-front.",
+      "Slide each carriage in until the runners click. It should clear the "+fl+" by 15 mm and the stair underside by about 25 mm, and roll fully out without rubbing.",
+      mod?"Once every carriage runs cleanly, release the runners and lift the carriages out. Modules travel empty.":""],
+      afterStep:{1:listCard(rl)}});
+  }else if(anyPull){
+    var bl=pulls.map(function(b){
+      return li(b.id,"runner centres "+R(b.uL+40-b.a)+" mm and "+R(b.uL+b.carW-40-b.a)+" mm from the inside face of "+b.lo+(b.stretch?"; top guide centred "+R(55+b.pH-50)+" mm above the "+(mod?"bottom":fl)+" on "+b.hi:""))}).join("");
+    stages.push({t:mod?"Fit runners and test in the workshop":"Fit runners and hang the carriages",steps:[
+      "Each carriage runs on a pair of "+L+" mm bottom-mount runners. They need about 55 mm under the carriage, which is already allowed for in the heights.",
+      "Screw the fixed halves to the "+(mod?"module bottom rail and a strip of ply across the module floor":fl)+", parallel to the bay sides and square to the front line, front ends 20 mm back from the face. Use a long straight-edge so the two runs are dead parallel:",
+      "Turn each carriage over and screw the moving halves to the underside of its base, 40 mm in from each side and flush with the face of the sub-front.",
+      m.bays.some(function(b){return b.stretch})?"On tall carriages fit one side-mount runner on the high side as a top guide: the fixed half on the partition, the moving half on the top stretcher. It stops the carriage leaning as it rolls out.":"",
+      "Lower each carriage onto its runners and roll it fully out and back. It should clear both sides by about 5 mm and the stair underside by about 25 mm.",
+      mod?"Once every carriage runs cleanly, lift the carriages out. Modules travel empty.":""],
+      afterStep:{1:listCard(bl)}});
+  }
   var fc=m.bays.map(function(b){
     var s=m.s,svg=mini(b.fw,b.hLo,b.hHi,p.low,function(P,X,Y,top){
       var rk=RW/m.cos,a=RW,c=b.fw-RW,mz=m.MH-m.FLOOR;
@@ -681,77 +903,24 @@ function renderGuide(m){
     m.n>1?"Clamp neighbouring sides face to face with their front edges flush. Join each pair with six 4 × 30 screws: near the front, middle and back, top and bottom.":"",
     "Screw the two end sides to the walls, and each top back rail to the back wall with two fixings.",
     "Fix each module down with two angle brackets inside at the "+(B?"deck":"floor")+" and up with two at the stair underside. Pack any gap at the top first so the screws do not pull the sides out of plumb.",
-    "Take off the transport braces, refit the carriages and run each one in and out. If one binds, a side has been pulled out of parallel: ease the nearest fixing and pack behind it."].filter(Boolean)});
-  // 6
-  var s6=[(B?"Stand each front on 3 mm packers on the deck":"Stand each front on 10 mm packers on the floor")+", with 3 mm spacers between neighbouring fronts and at each wall.",
+    "Take off the transport braces, refit the carriages and run each one in and out. If one binds, "+(bottom?"check the runners are still parallel and the module is not twisted.":"a side has been pulled out of parallel: ease the nearest fixing and pack behind it.")]});
+  stages.push({t:"Hang the fronts and finish",steps:[(B?"Stand each front on 3 mm packers on the deck":"Stand each front on 10 mm packers on the floor")+", with 3 mm spacers between neighbouring fronts and at each wall.",
     anyPull?"With a pull-out front in position, clamp it to the sub-front and drive four 4 × 30 screws from inside the carriage. Check the gaps, then add four more.":"",
     anyDoor?"For the door, bore "+m.bays[m.n-1].hinges+" hinge cups 35 mm wide and 12 mm deep in the back of the high stile, 100 mm from each end and evenly between. Fix the plates to "+m.bays[m.n-1].hi+" and adjust until the gaps are even.":"",
     "Fit the push-to-open latches to the "+(mod?"side":"partition")+" edges behind each front, adjusted so the front sits flush when closed and springs out about 30 mm when pressed.",
     m.u0>0?"Fix the two infill battens 18 mm back from the face, then glue and pin the infill panel to them, scribing it to the floor and rake.":"",
     B?"Fix the skirting across the front of the base frame, top edge level with the deck: reuse the length you took off or a matching "+R(p.w)+" mm piece, and scribe or mitre it into the skirting on the adjoining walls. The fronts then close just above it.":"",
-    "Run a bead of decorator's caulk only on fixed joints, never between moving fronts. Paint the fronts"+(m.u0>0?" and infill":"")+" in two top coats."].filter(Boolean);
-  stages.push({t:"Hang the fronts and finish",steps:s6});
+    "Run a bead of decorator's caulk only on fixed joints, never between moving fronts. Paint the fronts"+(m.u0>0?" and infill":"")+" in two top coats."]});
+  return stages;
+};
 
-  $("#guide").innerHTML=stages.map(function(st,i){
-    var key="s"+(i+1),done=!!state.done[key];
-    return '<div class="stage'+(done?" done":"")+'"><div class="stagehead"><span class="num">'+(i+1)+'</span><h3>'+esc(st.t)+'</h3>'+
-      '<label class="tick" for="done-'+key+'"><input type="checkbox" id="done-'+key+'" data-done="'+key+'"'+(done?" checked":"")+'>Done</label></div><ol>'+
-      st.steps.filter(function(t,j){if(t)return true;if(st.afterStep){var a={};Object.keys(st.afterStep).forEach(function(q){a[q>j?q-1:q]=st.afterStep[q]});st.afterStep=a}return false}).map(function(t,j){return "<li>"+esc(t)+((st.afterStep&&st.afterStep[j])||"")+"</li>"}).join("")+"</ol>"+(st.after||"")+"</div>"}).join("");
-}
-
-/* ---------- 3D view ---------- */
-var v3={ready:false,az:null,el:.32,zoom:1,stage:3,open:.45};
-function init3D(){
-  var box=$("#view3d");
-  if(!window.THREE){box.innerHTML='<p class="msg">The 3D view could not load. The drawings below show the same design.</p>';return}
-  try{v3.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){box.innerHTML='<p class="msg">This browser cannot show 3D graphics. The drawings below show the same design.</p>';return}
-  v3.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
-  v3.scene=new THREE.Scene();v3.cam=new THREE.PerspectiveCamera(32,1.4,10,60000);
-  v3.scene.add(new THREE.AmbientLight(0xffffff,.72));
-  var d1=new THREE.DirectionalLight(0xffffff,.55);d1.position.set(.5,1,1.2);v3.scene.add(d1);
-  var d2=new THREE.DirectionalLight(0xffffff,.22);d2.position.set(-1,.4,.3);v3.scene.add(d2);
-  v3.root=new THREE.Group();v3.scene.add(v3.root);
-  var M=function(c,o){return new THREE.MeshLambertMaterial(Object.assign({color:c,side:THREE.DoubleSide},o||{}))};
-  v3.mat={white:M(0xf4f5f2),ply:M(0xdcc08f),bat:M(0xeed9b0),front:M(0x9fb5b0),clad:M(0xb4c7c2),steel:M(0x7d8a90),floor:M(0x8a9a9d,{transparent:true,opacity:.35}),stair:M(0x8a9a9d,{transparent:true,opacity:.22,depthWrite:false}),
-    edge:new THREE.LineBasicMaterial({color:0x2b3d44,transparent:true,opacity:.55})};
-  var cv=v3.renderer.domElement;cv.setAttribute("aria-label","3D model of the under-stairs storage");cv.setAttribute("role","img");box.appendChild(cv);
-  var drag=null;
-  cv.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor="grabbing"});
-  cv.addEventListener("pointermove",function(e){if(!drag)return;v3.az-=(e.clientX-drag.x)*.008;if(e.pointerType==="mouse")v3.el=Math.max(-.05,Math.min(1.5,v3.el+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};draw3D()});
-  var end=function(){drag=null;cv.style.cursor="grab"};
-  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
-  if(window.ResizeObserver)new ResizeObserver(size3D).observe(box);
-  v3.ready=true;size3D();
-}
-function size3D(){
-  if(!v3.ready)return;var w=$("#view3d").clientWidth||600,h=Math.round(Math.min(520,Math.max(260,w*.72)));
-  v3.renderer.setSize(w,h,false);v3.renderer.domElement.style.height=h+"px";v3.cam.aspect=w/h;v3.cam.updateProjectionMatrix();draw3D();
-}
-function draw3D(){
-  if(!v3.ready||!model||model.errors.length)return;
-  var p=model.p,t=new THREE.Vector3(p.w/2,p.hmax*.42,p.d/2),diag=Math.hypot(p.w,p.hmax,p.d);
-  var r=v3.zoom*1.12*diag/(2*Math.tan(16*Math.PI/180))/Math.min(1,v3.cam.aspect);
-  v3.cam.position.set(t.x+r*Math.sin(v3.az)*Math.cos(v3.el),t.y+r*Math.sin(v3.el),t.z+r*Math.cos(v3.az)*Math.cos(v3.el));
-  v3.cam.lookAt(t);v3.renderer.render(v3.scene,v3.cam);
-}
-function build3D(){
-  if(!v3.ready)return;
-  var root=v3.root;
-  root.traverse(function(o){if(o.geometry)o.geometry.dispose()});
-  while(root.children.length)root.remove(root.children[0]);
-  if(!model||model.errors.length){v3.renderer.clear();return}
-  var m=model,p=m.p,W=p.w,D=p.d,T=m.T,L=m.L,RW=m.RW,F=m.FLOOR,mt=v3.mat;
-  if(v3.lowFor!==p.low){v3.lowFor=p.low;v3.az=p.low==="left"?-.62:.62}
+US.build3D=function(m,ctx){
+  var root=ctx.root,mt=ctx.mt,p=m.p,W=p.w,D=p.d,T=m.T,L=m.L,RW=m.RW,F=m.FLOOR;
   var X=function(u){return p.low==="left"?u:W-u},zt=function(u){return m.h(u)-m.TOPG},rk=RW/m.cos;
-  function fin(g,geo,mat,ox){var me=new THREE.Mesh(geo,mat);if(mat!==mt.stair&&mat!==mt.floor)me.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),mt.edge));g.add(me);return me}
-  function box(g,u1,u2,y1,y2,z1,z2,mat,ox,oz){var x1=X(u1)-(ox||0),x2=X(u2)-(ox||0);
-    var me=fin(g,new THREE.BoxGeometry(Math.abs(x2-x1),y2-y1,z2-z1),mat);me.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2-(oz||0));return me}
-  function poly(g,pts,z1,z2,mat,ox,oz){var sh=new THREE.Shape();pts.forEach(function(q,i){var x=X(q[0])-(ox||0);if(i)sh.lineTo(x,q[1]);else sh.moveTo(x,q[1])});sh.closePath();
-    var me=fin(g,new THREE.ExtrudeGeometry(sh,{depth:z2-z1,bevelEnabled:false}),mat);me.position.z=z1-(oz||0);return me}
-  // surroundings
+  var k3=mk3(mt,X),box=k3.box,poly=k3.poly;
   box(root,-150,W+150,-20,0,-20,D+900,mt.floor);
-  poly(root,[[0,p.hmin],[W,p.hmax],[W,p.hmax+45],[0,p.hmin+45]],0,D,mt.stair);
-  var st=v3.stage,open=v3.open,B=m.B,wh=m.M.part==="MFC";
+  poly(root,[[0,p.hmin],[W,p.hmax],[W,p.hmax+45],[0,p.hmin+45]],0,D,mt.glass);
+  var st=ctx.stage,open=ctx.open,B=m.B,wh=m.M.part==="MFC";
   var mP=wh?mt.white:mt.ply,mS=m.M.shelf==="MFC"?mt.white:mt.ply,mR=m.M.rail==="MFC"?mt.white:mt.ply;
   if(B){var bs=m.base,ft=B-18;
     box(root,20,W-20,bs.pack,ft,D-56,D-18,mt.bat);box(root,20,W-20,bs.pack,ft,20,58,mt.bat);
@@ -759,7 +928,6 @@ function build3D(){
     box(root,20,W-20,ft,B,20,D-18,mt.ply);
     if(st>=3)box(root,0,W,0,B,D-18,D,mt.clad);
     var unit=new THREE.Group();unit.position.y=B;root.add(unit);root=unit}
-  // frame
   var z0=m.modular?6:0;
   m.parts_pos.forEach(function(pk){
     box(root,pk,pk+T,0,Math.floor(m.h(pk)-5),z0,m.Dp,mP);
@@ -787,12 +955,17 @@ function build3D(){
       return;
     }
     if(st<2)return;
-    var uL=b.uL,uH=uL+b.carW,zf=D-20,zb=zf-L,y0=15;
-    // fixed runner halves
-    box(root,b.a+1,b.a+12,y0+b.railH/2-22,y0+b.railH/2+22,zb,zf,mt.steel);
-    box(root,b.b-12,b.b-1,y0+b.railH/2-22,y0+b.railH/2+22,zb,zf,mt.steel);
-    if(b.stretch)box(root,b.b-12,b.b-1,y0+b.pH-72,y0+b.pH-28,zb,zf,mt.steel);
+    var uL=b.uL,uH=uL+b.carW,zf=D-20,zb=zf-L,y0=m.y0;
+    if(m.bottom){
+      [uL+40,uH-40].forEach(function(c){box(root,c-17,c+17,0,y0-3,zb,zf,mt.steel)});
+      if(b.stretch)box(root,b.b-12,b.b-1,y0+b.pH-72,y0+b.pH-28,zb,zf,mt.steel);
+    }else{
+      box(root,b.a+1,b.a+12,y0+b.railH/2-22,y0+b.railH/2+22,zb,zf,mt.steel);
+      box(root,b.b-12,b.b-1,y0+b.railH/2-22,y0+b.railH/2+22,zb,zf,mt.steel);
+      if(b.stretch)box(root,b.b-12,b.b-1,y0+b.pH-72,y0+b.pH-28,zb,zf,mt.steel);
+    }
     var g=new THREE.Group();g.position.z=open*L*.92;root.add(g);
+    if(m.bottom)[uL+40,uH-40].forEach(function(c){box(g,c-12,c+12,y0-14,y0,zb,zf,mt.steel)});
     var pan=[[uL,y0],[uH,y0],[uH,y0+b.pH],[uL,y0+b.pL]];
     poly(g,pan,zf-T,zf,mt.ply);poly(g,pan,zb,zb+T,mt.ply);
     box(g,uL,uL+T,y0,y0+b.railH,zb+T,zf-T,mR);box(g,uH-T,uH,y0,y0+b.railH,zb+T,zf-T,mR);
@@ -801,136 +974,664 @@ function build3D(){
     if(b.stretch)box(g,uH-T,uH,y0+b.pH-100,y0+b.pH,zb+T,zf-T,mR);
     if(st>=3)front(g,b);
   });
+};
+
+/* =================== BUILT-IN WARDROBE =================== */
+var LAYOUT={long:"Long hanging",double:"Double hanging",shelves:"Shelves",drawers:"Drawers and hanging",shelvesdrawers:"Drawers and shelves"};
+var LAYOUT_ORDER=["long","shelvesdrawers","double","shelves","drawers"];
+var WR={type:"wr",label:"Built-in wardrobe",short:"Wardrobe",
+  DEF:{w:2400,h:2400,d:620,skirt:"keep",skh:120,grade:"mfc",method:"carcass",doors:"auto",open:"knob",mid:"none",midh:1000,rail:70,fill:50,runner:"side",layout:[]},
+  stages3d:["Carcasses","Inside"],slider:"Open doors",
+  titleA:"Front elevation",subA:"Doors closed",titleB:"Inside view",subB:"Doors off, showing rails, shelves and drawers"};
+
+WR.normalise=function(x){
+  x=x||{};var D=WR.DEF;
+  return{w:num(x.w,D.w),h:num(x.h,D.h),d:num(x.d,D.d),skirt:x.skirt==="remove"?"remove":"keep",skh:num(x.skh,D.skh),
+    grade:x.grade==null?D.grade:normGrade(x.grade),method:x.method==="inplace"?"inplace":"carcass",
+    doors:(x.doors==="auto"||!(Number(x.doors)>=1&&Number(x.doors)<=12))?"auto":String(R(Number(x.doors))),
+    open:x.open==="push"?"push":"knob",mid:x.mid==="fit"?"fit":"none",midh:clamp(num(x.midh,D.midh),300,1800),
+    rail:clamp(num(x.rail,D.rail),40,120),fill:clamp(num(x.fill,D.fill),0,150),runner:x.runner==="bottom"?"bottom":"side",
+    layout:(Array.isArray(x.layout)?x.layout:[]).slice(0,12).map(function(v){return LAYOUT[v]?v:"long"})};
+};
+WR.size=function(p){return p.w+" w × "+p.h+" h × "+p.d+" d"};
+WR.summary=function(m){return m.s+" section"+(m.s>1?"s":"")+", "+m.nd+" door"+(m.nd>1?"s":"")+(m.ntop?" + "+m.ntop+" top box doors":"")};
+WR.cam=function(m){var p=m.p;return{x:p.w/2,y:p.h*.45,z:p.d/2,diag:Math.hypot(p.w,p.h,p.d),az:-.5}};
+
+WR.fill=function(p){
+  $("#wr-sk-"+p.skirt).checked=true;
+  ["w","h","d","skh","midh","rail","fill"].forEach(function(k){$("#wr-"+k).value=p[k]});
+  ["doors","open","mid","method","grade","runner"].forEach(function(k){$("#wr-"+k).value=p[k]});
+  $("#wr-layout").innerHTML="";
+};
+WR.read=function(){
+  return{w:numIn("wr-w"),h:numIn("wr-h"),d:numIn("wr-d"),skirt:$("#wr-sk-keep").checked?"keep":"remove",skh:numIn("wr-skh"),
+    grade:$("#wr-grade").value,method:$("#wr-method").value,doors:$("#wr-doors").value,open:$("#wr-open").value,
+    mid:$("#wr-mid").value,midh:clamp(numIn("wr-midh")||1000,300,1800),rail:clamp(numIn("wr-rail")||70,40,120),
+    fill:clamp(isNaN(numIn("wr-fill"))?50:numIn("wr-fill"),0,150),runner:$("#wr-runner").value,
+    layout:$$("#wr-layout select").map(function(s){return s.value})};
+};
+WR.notes=function(p){
+  $("#wr-skh").disabled=p.skirt!=="keep";$("#wr-midh").disabled=p.mid==="none";
+  $("#wr-skirtnote").textContent=p.skirt==="keep"?"The carcasses sit on a levelled, battened base the height of the skirting, and the skirting runs across the front as the plinth. This also deals with an uneven floor.":"The carcasses stand straight on the floor, so it needs to be sound and level, and the skirting along the back wall comes off.";
+  $("#wr-runnernote").textContent=p.runner==="bottom"?"Concealed runners under each drawer, soft-close. Drawer sides must be 16 to 19 mm thick, which the 18 mm boards are.":"Ball-bearing runners on the sides of each drawer. Cheapest and easy to fit; the runners show when a drawer is open.";
+  $("#wr-methodnote").textContent=p.method==="inplace"?"Partitions are fixed to the floor and wall with battens, and the painted wall is the back. Least material, but every section is built in the room.":"Each section is a box with its own sides, top, bottom and back, built in the workshop, carried in and screwed together. Easier to get square and to move later.";
+  $("#wr-gradenote").textContent=gradeNote(p.grade,"wr");
+};
+WR.after=function(m){
+  var box=$("#wr-layout"),sel=box.querySelectorAll("select");
+  if(sel.length!==m.s){
+    box.innerHTML=m.secs.map(function(sc){return '<label for="wr-lay-'+sc.k+'">'+sc.id+' ('+sc.nd+' door'+(sc.nd>1?"s":"")+', '+R(sc.cw)+' inside)<select id="wr-lay-'+sc.k+'">'+
+      Object.keys(LAYOUT).map(function(k){return '<option value="'+k+'">'+LAYOUT[k]+'</option>'}).join("")+'</select></label>'}).join("");
+    sel=box.querySelectorAll("select");
+  }else m.secs.forEach(function(sc,i){var lab=sel[i].parentNode.firstChild;if(lab&&lab.nodeType===3)lab.nodeValue=sc.id+" ("+sc.nd+" door"+(sc.nd>1?"s":"")+", "+R(sc.cw)+" inside)"});
+  m.secs.forEach(function(sc,i){if(sel[i].value!==sc.lt)sel[i].value=sc.lt});
+};
+
+function wrInterior(lt,zb,zt,T){
+  var o={shelves:[],rails:[],drawers:[],hang:[],bank:0},ys=zt-280,y;
+  function bank(){var slots=[180,210,250],yy=zb;slots.forEach(function(sl){o.drawers.push({y:yy+15,h:sl-40});yy+=sl});o.bank=yy-zb;return yy}
+  if(lt==="long"){o.shelves.push({y:ys,fixed:true});o.rails.push({y:ys-T-50});o.hang.push(R(ys-T-50-zb))}
+  else if(lt==="double"){var ym=R((ys+zb)/2/10)*10;o.shelves.push({y:ys,fixed:true},{y:ym,fixed:true});o.rails.push({y:ys-T-50},{y:ym-T-50});o.hang.push(R(ys-T-50-ym),R(ym-T-50-zb))}
+  else if(lt==="shelves"){for(y=zb+350;y<=zt-150;y+=350)o.shelves.push({y:y,fixed:false})}
+  else if(lt==="drawers"){var bt=bank()+T;o.shelves.push({y:bt,fixed:true},{y:ys,fixed:true});o.rails.push({y:ys-T-50});o.hang.push(R(ys-T-50-bt))}
+  else{bt=bank()+T;o.shelves.push({y:bt,fixed:true});for(y=bt+350;y<=zt-150;y+=350)o.shelves.push({y:y,fixed:false})}
+  return o;
+}
+function hingeCount(h){return h<=900?2:h<=1600?3:h<=2000?4:5}
+
+WR.compute=function(p){
+  var m=newModel(p),add=m.add;
+  if(!(p.w>=500))m.errors.push("Width needs to be at least 500 mm.");
+  if(!(p.h>=1500))m.errors.push("Height needs to be at least 1500 mm for a wardrobe.");
+  if(!(p.d>=400))m.errors.push("Depth needs to be at least 400 mm.");
+  if(p.w>8000||p.h>4000||p.d>1500)m.errors.push("One of the sizes looks too large. Enter millimetres, e.g. 2400 for 2.4 metres.");
+  var B=p.skirt==="keep"?p.skh:0;
+  if(p.skirt==="keep"&&!(p.skh>=60&&p.skh<=300))m.errors.push("Skirting height should be between 60 and 300 mm.");
+  if(m.errors.length)return m;
+  var T=18,G=3,TF=30,RW=p.rail,fill=p.fill,FL=B?3:10,carcass=p.method!=="inplace";
+  var M=gradeMat(p.grade,"wr");m.M=M;
+  var Hc=p.h-B-TF,Hm,Ht;
+  if(Hc<1200){m.errors.push("Only "+R(Hc)+" mm of height is left for the wardrobe. Check the height and skirting.");return m}
+  if(Hc<=2360){Hm=Hc;Ht=0}else{Ht=Math.max(300,Hc-2100);Hm=Hc-Ht}
+  var U=p.w-2*fill;
+  if(U<400){m.errors.push("The fillers leave under 400 mm for the wardrobe. Reduce the end filler width.");return m}
+  var nd,asked;
+  if(p.doors==="auto"){nd=Math.max(1,R(U/550));while(U/nd>650)nd++;while(nd>1&&U/nd<300)nd--}
+  else{nd=asked=Number(p.doors);while(nd>1&&U/nd<250)nd--;if(nd<asked)m.warnings.push("Reduced to "+nd+" doors: "+asked+" would make doors under 250 mm wide.")}
+  var dw=U/nd;
+  if(dw>650)m.warnings.push("Doors are "+R(dw)+" mm wide. Wide tall doors are heavy and swing a long way into the room; consider more doors.");
+  var s=Math.ceil(nd/2),secDoors=[];for(var k=0;k<s;k++)secDoors.push(2);if(nd%2)secDoors[s-1]=1;
+  var bnd=[fill],cum=0;secDoors.forEach(function(q){cum+=q;bnd.push(fill+cum*dw)});
+  var Dc=p.d-20,back=carcass?6:0,sd=Dc-back-20;
+  if(Dc-back<540)m.warnings.push("Inside depth is "+R(Dc-back)+" mm. Coat hangers need about 550 mm, so clothes will touch the doors; consider shelves or a deeper wardrobe.");
+  if(M.part==="MFC"&&Dc-back>600){m.split=Math.ceil((Dc-back)/600);m.warnings.push("The sides are deeper than one 600 mm furniture board, so each is joined from "+m.split+" boards.")}
+  var pl=[];for(var j=0;j<=s;j++)pl.push(j===0?bnd[0]:j===s?bnd[s]-T:bnd[j]-T/2);
+  Object.assign(m,{B:B,T:T,G:G,TF:TF,RW:RW,fill:fill,FL:FL,carcass:carcass,Hc:Hc,Hm:Hm,Ht:Ht,U:U,nd:nd,dw:dw,s:s,bnd:bnd,Dc:Dc,back:back,sd:sd,pl:pl,MH:p.midh,zb:B+T,zt:B+Hm-T});
+  if(B)addBase(m,p.w,p.d,bnd,B,M.deck);
+
+  var SD=Dc-back;
+  function side(bay,name,qty,height,note){
+    if(M.part==="MFC"&&SD>600){var rem=SD-600*(m.split-1);add(bay,name+" full board",qty*(m.split-1),"MFC",height,600,"Factory edge to the front");add(bay,name+" rear strip",qty,"MFC",height,rem,"Dowel and glue edge to edge to make "+SD+" deep")}
+    else add(bay,name,qty,M.part,height,SD,note);
+  }
+  // carcasses or frame
+  m.secs=[];
+  var rails=[],pins=0,drawers=0,Lr;
+  var runLens=p.runner==="bottom"?[300,350,400,450,500,550]:[350,400,450,550];
+  Lr=runLens.filter(function(x){return x<=Dc-back-30}).pop()||300;
+  if(!carcass){
+    side("Frame","Partition",s+1,Hm,"Floor batten and wall batten on one side");
+    add("Frame","Floor batten",s+1,"BAT",Dc,null,"Under each partition, screwed to the "+(B?"deck":"floor"));
+    add("Frame","Wall batten",s+1,"BAT",Hm-60,null,"Upright on the back wall beside each partition");
+    if(Ht){side("Frame","Top box partition",s+1,Ht,"");add("Frame","Ceiling batten",s+1,"BAT",Dc,null,"Beside each top box partition")}
+  }
+  for(k=0;k<s;k++){
+    var id="S"+(k+1),a=carcass?bnd[k]+T:pl[k]+T,bb=carcass?bnd[k+1]-T:pl[k+1],cw=bb-a;
+    var lt=p.layout[k]||LAYOUT_ORDER[k%LAYOUT_ORDER.length];if(s===1&&!p.layout[0])lt="long";
+    var inn=wrInterior(lt,m.zb,m.zt,T);
+    var sc={k:k,id:id,a:a,b:bb,cw:cw,nd:secDoors[k],lt:lt,inn:inn,x1:bnd[k],x2:bnd[k+1]};
+    m.secs.push(sc);
+    if(carcass){
+      side(id,"Carcass side",2,Hm,"");
+      add(id,"Carcass top and bottom",2,M.part,cw,Dc-back,"Between the sides");
+      add(id,"Wall fixing rail",1,M.part,cw,100,"Under the top, at the back");
+      add(id,"Carcass back",1,"MDF6",cw+2*T,Hm,"Glued and pinned to the back edges");
+      if(Ht){side(id,"Top box side",2,Ht,"");add(id,"Top box top and bottom",2,M.part,cw,Dc-back,"");add(id,"Top box back",1,"MDF6",cw+2*T,Ht,"")}
+    }else{
+      add(id,"Bottom and top board",2,M.part,cw,Dc,"Between the partitions");
+      if(Ht)add(id,"Top box top board",1,M.part,cw,Dc,"Under the ceiling");
+    }
+    var fixed=inn.shelves.filter(function(q){return q.fixed}).length,adj=inn.shelves.length-fixed;
+    add(id,"Fixed shelf",fixed,M.shelf,cw,Dc-back,"Screwed through the sides");
+    add(id,"Adjustable shelf",adj,M.shelf,cw-2,sd,"On shelf pins");pins+=adj*4;
+    if(cw>900&&(M.shelf==="MDF18"||M.shelf==="MFC")&&inn.shelves.length){sc.stiff=true;add(id,"Shelf stiffener batten",inn.shelves.length,"BAT",cw-(adj?2:0),null,"Glued and screwed under the front edge of each shelf so it does not sag")}
+    inn.rails.forEach(function(r){rails.push(cw-2)});
+    if(inn.drawers.length){
+      var bw=p.runner==="bottom"?cw-2*T-10:cw-2*T-26;sc.bw=bw;sc.Lr=Lr;
+      add(id,"Drawer pack-out panel",2,M.part,inn.bank,Dc-back,"Inside each side so the drawers clear the hinges");
+      inn.drawers.forEach(function(dr,i){
+        add(id,"Drawer "+(i+1)+" side",2,M.drawer,Lr,dr.h,"");
+        add(id,"Drawer "+(i+1)+" front and back",2,M.drawer,bw-2*T,dr.h,"Between the sides");
+        add(id,"Drawer "+(i+1)+" base",1,"MDF6",bw,Lr,p.runner==="bottom"?"Set 13 mm up from the bottom edge for the runners":"Glued and pinned underneath");
+      });
+      drawers+=inn.drawers.length;
+    }
+    if(lt==="double"&&inn.hang[1]<850)m.warnings.push(id+": the lower rail in double hanging only has "+inn.hang[1]+" mm, fine for shirts but not trousers folded long.");
+  }
+  // doors
+  m.doors=[];var hinges=0,latches=0,groups={};
+  m.secs.forEach(function(sc){
+    for(var i=0;i<sc.nd;i++){
+      var x1=sc.x1+i*dw+G/2,x2=x1+dw-G,hg=sc.nd===2?(i===0?"L":"R"):(sc.k===s-1&&s>1?"R":"L");
+      var y1=B+FL,y2=Ht?B+Hm-G/2:B+Hc-G,mid=p.mid==="fit"&&p.midh-y1>2*RW+150&&y2-p.midh>2*RW+150;
+      var dm={sec:sc.id,x1:x1,x2:x2,y1:y1,y2:y2,hinge:hg,mid:mid,top:false,knob:Math.min(y2-150,Math.max(y1+150,1000))};
+      m.doors.push(dm);
+      if(Ht)m.doors.push({sec:sc.id,x1:x1,x2:x2,y1:B+Hm+G/2,y2:B+Hc-G,hinge:hg,mid:false,top:true,knob:B+Hm+G/2+60});
+    }
+  });
+  m.ntop=m.doors.filter(function(d){return d.top}).length;
+  m.doors.forEach(function(d){
+    var w=R(d.x2-d.x1),hh=R(d.y2-d.y1),key=w+"×"+hh+(d.mid?"m":"")+(d.top?"t":"");
+    if(!groups[key])groups[key]={w:w,h:hh,mid:d.mid,top:d.top,q:0,secs:[],midAt:R(p.midh-d.y1)};
+    groups[key].q++;if(groups[key].secs.indexOf(d.sec)<0)groups[key].secs.push(d.sec);
+    d.hinges=hingeCount(hh);hinges+=d.hinges;latches+=hh>1500?2:1;
+  });
+  m.doorGroups=Object.keys(groups).map(function(k){return groups[k]});
+  m.doorGroups.forEach(function(g,i){
+    var lab=(g.top?"Top door ":"Door ")+String.fromCharCode(65+i);g.label=lab;
+    add(lab,"Door backer",g.q,"MDF12",g.h,g.w,"For "+g.secs.join(", "));
+    add(lab,"Door stile",2*g.q,"MDF6",g.h,RW,"");
+    add(lab,"Door top and bottom rail",2*g.q,"MDF6",g.w-2*RW,RW,"");
+    if(g.mid)add(lab,"Door mid rail",g.q,"MDF6",g.w-2*RW,RW,"Centre "+g.midAt+" up from the bottom edge");
+  });
+  // fillers
+  if(fill>0){add("Fillers","End filler",2,"MDF18",Hc,fill+15,"Scribe to the wall");add("Fillers","Filler fixing batten",2,"BAT",Hc-20,null,"Behind each end filler")}
+  var tp=Math.ceil(p.w/2440);add("Fillers","Top filler",tp,"MDF18",p.w/tp,TF+20,"Scribe to the ceiling"+(tp>1?"; join over a carcass":""));
+  // hardware
+  if(p.open==="push"){m.hw(hinges,"110° push-to-open concealed hinge, full overlay","Hinge counts follow door height","HINGE");m.hw(latches,"Heavy-duty push-to-open (touch) latch","One per door, two on doors over 1500 mm","LATCH")}
+  else{m.hw(hinges,"110° soft-close concealed hinge, full overlay, with plates","Hinge counts follow door height","HINGESC");m.hw(m.doors.length,"Door knob, about 35 mm","One per door","")}
+  var short=rails.filter(function(l){return l<=1200}).length;
+  m.hw(short,"Oval wardrobe rail kit with end supports, cut to size","One per rail, up to 1200 mm","RAIL1200");
+  m.hw(rails.length-short,"Oval wardrobe rail kit with end supports, 2600 mm","Cut down to length","RAIL2600");
+  m.hw(rails.filter(function(l){return l>900}).length,"Oval rail centre bracket","For rails over 900 mm, screwed to the shelf above","RAILC");
+  m.hw(pins,"5 mm shelf pin","Four per adjustable shelf","");
+  if(drawers){if(p.runner==="bottom")m.hw(drawers*2,"Soft-close undermount drawer runner, "+Lr+" mm, for 16–19 mm sides","Sold in pairs; qty is single runners",Lr===450?"UM450":"");
+    else m.hw(drawers*2,"Ball-bearing side-mount drawer runner, "+Lr+" mm","Sold in pairs; qty is single runners","RS"+(Lr===300?350:Lr));
+    m.hw(drawers*2,"Drawer knob or pull","Two per drawer, or a finger hole","")}
+  if(carcass){m.hw(6*(s-1)+(Ht?4*s:0),"4 × 30 mm wood screw","Joining carcasses, six per joint"+(Ht?", and top boxes down into the carcasses":""),"");
+    m.hw(2*s+(Ht?2*s:0),"Wall fixings","Two through each wall fixing rail"+(Ht?" and top box back":""),"")}
+  var fix=0;m.parts.forEach(function(q){if(q.mat==="BAT")fix+=q.qty*(Math.ceil(q.len/400)+1)});
+  m.hw(fix,"Floor, wall and ceiling fixings for battens","Match to substrate: plugs for masonry, 5 × 70 screws for timber","");
+  m.hw(fill>0?8:0,"4 × 30 mm wood screw","Fillers to carcass sides, from inside","");
+  finishHardware(m);
+  if(p.grade==="mfc")m.warnings.push("Furniture board: drill a pilot hole for every screw and keep screws 50 mm from board ends. Iron white edging tape onto every cut edge that shows.");
+  if(p.grade==="budget")m.warnings.push("Budget grade: drill pilot holes for every screw into MDF and seal cut edges before painting.");
+  if(carcass){var diag=R(Math.hypot(Hm,Dc-back)),cmax=R(Math.max.apply(null,m.secs.map(function(q){return q.cw+2*T})));
+    if(diag>p.h-10)m.warnings.push("The carcasses are "+R(Hm)+" mm high and their diagonal is "+diag+" mm, so they will not tilt upright under a "+p.h+" mm ceiling. Choose built in place, or build each carcass lying down where it will stand and lift it upright from the front.");
+    else if(B&&diag>p.h-B-10)m.warnings.push("Stand each carcass upright on the floor in front of the base, then lift it on: its "+diag+" mm diagonal will not tilt up on the base under the ceiling.");
+    m.big=cmax+" × "+(Dc-back)+" × "+R(Hm)}
+  var nr=rails.length;
+  m.tiles=[[s,"sections, "+nd+" doors"+(m.ntop?" + "+m.ntop+" top":"")],[nr,"hanging rails"],[drawers,"drawers"]];
+  m.pill=nd+" doors";m.rails=rails;m.drawers=drawers;m.Lr=Lr;
+  return m;
+};
+
+function doorSvg(d,RW,MH,Y,push){
+  var o='<rect class="s-front" x="'+d.x1+'" y="'+Y(d.y2)+'" width="'+(d.x2-d.x1)+'" height="'+(d.y2-d.y1)+'"/>';
+  var a=d.x1+RW,c=d.x2-RW,b=d.y1+RW,t=d.y2-RW;
+  function rr(y1,y2){return y2>y1?'<rect class="s-recess" x="'+a+'" y="'+Y(y2)+'" width="'+(c-a)+'" height="'+(y2-y1)+'"/>':""}
+  o+=d.mid?rr(b,MH-RW/2)+rr(MH+RW/2,t):rr(b,t);
+  if(!push){var kx=d.hinge==="L"?d.x2-RW/2:d.x1+RW/2;o+='<circle class="s-knob" cx="'+kx+'" cy="'+Y(d.knob)+'" r="16"/>'}
+  return o;
+}
+WR.drawA=function(m){
+  var p=m.p,W=p.w,H=p.h,fs=Math.max(W,H)*.03,pad=fs*3.6,Y=function(z){return H-z},o="";
+  function r(x1,x2,y1,y2,c){return '<rect class="'+c+'" x="'+x1+'" y="'+Y(y2)+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'"/>'}
+  if(m.B)o+=r(0,W,0,m.B,"s-front")+'<text class="t-lab" font-size="'+Math.min(fs,m.B*.6)+'" text-anchor="middle" x="'+W/2+'" y="'+(Y(m.B/2)+Math.min(fs,m.B*.6)*.35)+'">SKIRTING AS PLINTH, '+m.B+'</text>';
+  if(m.fill>0)o+=r(0,m.fill,m.B,m.B+m.Hc,"s-infill")+r(W-m.fill,W,m.B,m.B+m.Hc,"s-infill");
+  o+=r(0,W,m.B+m.Hc,H,"s-infill");
+  m.doors.forEach(function(d){o+=doorSvg(d,m.RW,m.MH,Y,p.open==="push")});
+  m.secs.forEach(function(sc){o+='<text class="t-lab" font-size="'+fs*1.3+'" text-anchor="middle" x="'+(sc.x1+sc.x2)/2+'" y="'+Y(m.B+m.Hm*.55)+'">'+sc.id+'</text>'});
+  o+='<path class="s-wall" d="M0 0V'+H+'H'+W+'V0"/><path class="s-dash" d="M0 0H'+W+'"/>';
+  m.doors.filter(function(d){return !d.top}).forEach(function(d){o+=dimH(d.x1,d.x2,H+fs*.8,R(d.x2-d.x1),fs*.8)});
+  o+=dimH(0,W,H+fs*3,R(W)+" wide",fs)+dimV(W+fs*1.2,0,H,R(H)+" high",fs,1);
+  if(m.Ht)o+=dimV(-fs*1.2,Y(m.B+m.Hc),Y(m.B+m.Hm),R(m.Ht),fs*.85,-1);
+  o+=dimV(-fs*1.2,Y(m.B+m.Hm),Y(m.B),R(m.Hm),fs*.85,-1);
+  return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(W+2*pad)+' '+(H+fs*5.8)+'" role="img" aria-label="Front elevation of a '+m.nd+' door fitted wardrobe">'+o+'</svg>';
+};
+WR.drawB=function(m){
+  var p=m.p,W=p.w,H=p.h,fs=Math.max(W,H)*.03,pad=fs*3.6,Y=function(z){return H-z},o="",T=m.T,B=m.B;
+  function r(x1,x2,y1,y2,c){return x2>x1&&y2>y1?'<rect class="'+c+'" x="'+x1+'" y="'+Y(y2)+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'"/>':""}
+  if(B)o+=r(0,W,0,B,"s-infill");
+  m.secs.forEach(function(sc){
+    o+=r(sc.a,sc.b,m.zb,m.zt,"s-inner");
+    if(m.Ht)o+=r(sc.a,sc.b,B+m.Hm+T,B+m.Hc-T,"s-inner");
+    if(m.carcass){o+=r(sc.x1,sc.x1+T,B,B+m.Hm,"s-part")+r(sc.x2-T,sc.x2,B,B+m.Hm,"s-part");
+      if(m.Ht)o+=r(sc.x1,sc.x1+T,B+m.Hm,B+m.Hc,"s-part")+r(sc.x2-T,sc.x2,B+m.Hm,B+m.Hc,"s-part")}
+    o+=r(sc.a,sc.b,B,m.zb,"s-part")+r(sc.a,sc.b,m.zt,B+m.Hm,"s-part");
+    if(m.Ht)o+=r(sc.a,sc.b,B+m.Hm,B+m.Hm+T,"s-part")+r(sc.a,sc.b,B+m.Hc-T,B+m.Hc,"s-part");
+    sc.inn.shelves.forEach(function(sh){o+=r(sc.a,sc.b,sh.y-T,sh.y,sh.fixed?"s-part":"s-car")});
+    sc.inn.rails.forEach(function(rl,i){o+='<line class="s-run" x1="'+(sc.a+15)+'" x2="'+(sc.b-15)+'" y1="'+Y(rl.y)+'" y2="'+Y(rl.y)+'"/>';
+      o+='<text class="t-dim" font-size="'+fs*.8+'" text-anchor="middle" x="'+(sc.a+sc.b)/2+'" y="'+(Y(rl.y)+fs*1.6)+'">hang '+sc.inn.hang[i]+'</text>'});
+    if(sc.inn.drawers.length){o+=r(sc.a,sc.a+T,m.zb,m.zb+sc.inn.bank,"s-part")+r(sc.b-T,sc.b,m.zb,m.zb+sc.inn.bank,"s-part");
+      sc.inn.drawers.forEach(function(dr){o+=r(sc.a+T+8,sc.b-T-8,dr.y,dr.y+dr.h,"s-car")})}
+    o+='<text class="t-lab" font-size="'+fs*1.2+'" text-anchor="middle" x="'+(sc.a+sc.b)/2+'" y="'+(Y(m.zt)+fs*1.6)+'">'+sc.id+'</text>';
+    o+=dimH(sc.a,sc.b,H+fs*.8,R(sc.cw),fs*.8);
+  });
+  if(!m.carcass)m.pl.forEach(function(x){o+=r(x,x+T,B,B+m.Hm,"s-part");if(m.Ht)o+=r(x,x+T,B+m.Hm+T,B+m.Hc,"s-part")});
+  if(m.fill>0)o+=r(0,m.fill,B,B+m.Hc,"s-infill")+r(W-m.fill,W,B,B+m.Hc,"s-infill");
+  o+=r(0,W,B+m.Hc,H,"s-infill");
+  o+='<path class="s-wall" d="M0 0V'+H+'H'+W+'V0"/><path class="s-dash" d="M0 0H'+W+'"/>';
+  o+=dimH(0,W,H+fs*3,"inside widths, "+R(W)+" overall",fs);
+  return '<svg viewBox="'+(-pad)+' '+(-fs)+' '+(W+2*pad)+' '+(H+fs*5.8)+'" role="img" aria-label="Inside view of the wardrobe with doors removed">'+o+'</svg>';
+};
+
+WR.schedule=function(m){
+  var o='<table><thead><tr><th>Section</th><th>Inside</th><th class="n">Inside W</th><th class="n">Doors</th><th class="n">Hanging</th><th class="n">Shelves</th><th class="n">Drawers</th></tr></thead><tbody>';
+  m.secs.forEach(function(sc){
+    o+='<tr>'+td(sc.id)+td(LAYOUT[sc.lt])+td(R(sc.cw),"n")+td(sc.nd+" × "+R(m.dw-m.G),"n")+td(sc.inn.hang.length?sc.inn.hang.join(" + "):"none","n")+td(sc.inn.shelves.length,"n")+td(sc.inn.drawers.length,"n")+'</tr>'});
+  return o+'</tbody></table>';
+};
+
+WR.guide=function(m){
+  var p=m.p,T=m.T,RW=m.RW,B=m.B,car=m.carcass,fl=B?"deck":"floor",push=p.open==="push";
+  m.tools="You will need: tape, long spirit level, laser level if you have one, track saw or circular saw with a guide rail, drill-driver with countersink, 35 mm hinge-boring bit, 5 mm shelf-pin jig, clamps, pin nailer or panel pins, scribing block, filler, primer and paint"+(m.M.part==="MFC"?", and an iron for edging tape":"")+". Sizes are in millimetres, measured from the left wall.";
+  var st=[];
+  st.push({t:"Survey and mark out",steps:[
+    "Check both walls for plumb and the floor and ceiling for level. The "+m.fill+" mm end fillers and the "+m.TF+" mm top filler are scribed to take up walls and ceilings that are out of true; if a wall leans more than 15 mm over the height, widen that filler.",
+    "Find the highest point of the floor across the width and depth. "+(B?"The levelled base takes out any fall.":"Pack under the carcasses at the low spots."),
+    "Check there are no pipes or cables where the fixings go, especially low on the back wall and above the ceiling line.",
+    "Mark the sections on the "+fl+" and the back wall, measured from the left wall:"],
+    afterStep:{3:listCard(m.secs.map(function(sc){return li(sc.id,"from "+R(sc.x1)+" to "+R(sc.x2)+" mm, "+sc.nd+" door"+(sc.nd>1?"s":"")+", "+LAYOUT[sc.lt].toLowerCase())}).join(""))}});
+  if(B)st.push(baseStage(m,"left"));
+  var mfc=m.M.part==="MFC"?"Cut furniture board with a fine-tooth blade, scoring the line first to stop chipping, and iron white edging tape onto every cut edge that will show.":"";
+  var pinTxt=m.secs.some(function(sc){return sc.inn.shelves.some(function(q){return !q.fixed})})?"Before assembly, drill 5 mm shelf-pin holes 12 mm deep in the sides of sections with adjustable shelves: two rows, 60 mm in from the front and back edges, every 32 mm.":"";
+  if(car){
+    var cc=m.secs.map(function(sc){var w=R(sc.cw+2*T);
+      var ul=li("2 ×","sides "+R(m.Hm)+" × "+(m.Dc-m.back))+li("2 ×","top and bottom "+R(sc.cw)+" × "+(m.Dc-m.back))+li("1 ×","wall fixing rail "+R(sc.cw)+" × 100")+li("1 ×","6 mm back "+w+" × "+R(m.Hm));
+      if(m.Ht)ul+=li("Top box","sides "+R(m.Ht)+" × "+(m.Dc-m.back)+", top and bottom "+R(sc.cw)+" × "+(m.Dc-m.back)+", back "+w+" × "+R(m.Ht));
+      ul+=li("","Finished size "+w+" wide × "+m.Dc+" deep × "+R(m.Hm)+" high");
+      return '<div class="card"><h4>'+sc.id+' carcass</h4><ul>'+ul+'</ul></div>'}).join("");
+    st.push({t:"Build the carcasses",steps:[
+      "Each section is a box: two sides, a top and a bottom in "+MAT[m.M.part]+", a wall fixing rail and a 6 mm back. The cards below give the sizes.",mfc,pinTxt,
+      "Glue and screw the top and bottom between the sides, flush at the front and back, with three 4 × 40 screws per joint. Fix the wall fixing rail under the top at the back.",
+      "Measure the diagonals across the back, nudge the box until they match, then glue and pin the back panel on. The back is what keeps the carcass square.",
+      m.Ht?"Build a top box for each section the same way, "+R(m.Ht)+" mm high. They go on after the main carcasses are fixed.":"",
+      "Label each carcass with its section number."],after:'<div class="cards">'+cc+"</div>"});
+    st.push({t:"Install the carcasses",steps:[
+      "Carry in the carcasses and stand them on the "+fl+" in order from the left, fronts 20 mm behind where the door faces will be.",
+      B?"The levelled deck should mean no packing; check each carcass for plumb anyway.":"Pack under the low corners with shims until each carcass is plumb and level, and their fronts line up.",
+      m.s>1?"Clamp neighbouring sides together with the fronts flush and join each pair with six 4 × 30 screws, near the front and back at the top, middle and bottom.":"",
+      "Screw through each wall fixing rail into the back wall with two fixings to suit the wall.",
+      m.Ht?"Lift the top boxes on, line them up with the carcasses below and screw down through their bottoms into the carcass tops.":"",
+      m.fill>0?"Fix a batten to the wall beside each end carcass. Scribe each end filler to the wall, then fix it to the batten and the carcass side with its face where the doors will be.":"",
+      "Scribe the top filler to the ceiling and fix it to the carcass tops"+(m.Ht?" of the top boxes":"")+", face in line with the doors."]});
+  }else{
+    st.push({t:"Build the fixed frame",steps:[
+      "Cut "+(m.s+1)+" partitions at "+R(m.Hm)+" × "+m.Dc+" mm from "+MAT[m.M.part]+(m.Ht?", and "+(m.s+1)+" top box partitions at "+R(m.Ht)+" × "+m.Dc:"")+".",mfc,pinTxt,
+      "Screw a floor batten beside each partition mark, front to back, and an upright wall batten above it on the back wall.",
+      "Glue and screw each partition to its battens, plumb, with the front edge 20 mm behind where the door faces will be. Screw the two end partitions to the walls through the fillers' battens.",
+      "Fit the bottom and top board of each section between the partitions. They lock the spacing; check each section is "+m.secs.map(function(sc){return R(sc.cw)}).join(" / ")+" mm inside at the top, middle and bottom.",
+      m.Ht?"Fix ceiling battens and the short top box partitions above the top boards, then the top box top boards.":"",
+      m.fill>0?"Scribe each end filler to the wall and fix it beside the end partition, face where the doors will be.":"",
+      "Scribe the top filler to the ceiling and fix it, face in line with the doors."]});
+  }
+  var ic=m.secs.map(function(sc){var ul="";
+    sc.inn.shelves.forEach(function(sh){ul+=li(sh.fixed?"Fixed shelf":"Shelf",(sh.fixed?R(sc.cw)+" × "+(m.Dc-m.back):R(sc.cw-2)+" × "+m.sd)+", top face "+R(sh.y-m.zb)+" above the bottom")});
+    if(sc.stiff)ul+=li("Battens","25 × 38 under the front edge of each shelf, as the span is over 900 mm");
+    sc.inn.rails.forEach(function(rl,i){ul+=li("Rail",R(sc.cw-2)+" long, centre "+R(rl.y-m.zb)+" above the bottom and "+R((m.Dc-m.back)/2)+" from the back; hanging "+sc.inn.hang[i]+" mm"+(sc.cw-2>900?", centre bracket":""))});
+    if(sc.inn.drawers.length){ul+=li("2 ×","pack-out panels "+sc.inn.bank+" × "+(m.Dc-m.back));
+      sc.inn.drawers.forEach(function(dr,i){ul+=li("Drawer "+(i+1),"box "+R(sc.bw)+" wide × "+sc.Lr+" deep × "+dr.h+" high, bottom "+R(dr.y-m.zb)+" above the carcass bottom")})}
+    if(!ul)ul=li("","Empty");
+    return '<div class="card"><h4>'+sc.id+', '+esc(LAYOUT[sc.lt].toLowerCase())+'</h4><ul>'+ul+'</ul></div>'}).join("");
+  var anyDr=m.drawers>0,bottom=p.runner==="bottom";
+  st.push({t:"Fit out the inside",steps:[
+    "Fixed shelves are screwed through the sides, three screws each end. Mark their heights from the cards with a level line across both sides first.",
+    m.rails.length?"Screw the rail end supports to the sides under each top shelf, centred front to back, then cut each rail to fit and drop it in."+(m.rails.some(function(l){return l>900})?" Long rails get a centre bracket screwed to the shelf above.":""):"",
+    anyDr?"In drawer sections, glue and screw a pack-out panel to the inside of each side, flush with the front edge. Without them the drawers hit the door hinges.":"",
+    anyDr&&!bottom?"Screw the cabinet halves of the "+m.Lr+" mm runners to the pack-outs, level and 3 mm back from the front edge, then the drawer halves to the drawer boxes.":"",
+    anyDr&&bottom?"Build the drawer boxes with the base set 13 mm up from the bottom edge, then fit the "+m.Lr+" mm undermount runners to the pack-outs following the runner's template, and the locking clips under the drawer front.":"",
+    anyDr?"Build each drawer box: glue and screw the front and back between the sides, square it, then fix the base. Slide the boxes in and check they run without touching the hinges with the doors open.":"",
+    "Fit adjustable shelves on 5 mm pins."],after:'<div class="cards">'+ic+"</div>"});
+  var dc=m.doorGroups.map(function(g){
+    var svg=mini(g.w,g.h,g.h,"left",function(P){var a=RW,c=g.w-RW;
+      if(g.mid){var mz=g.midAt;return '<polygon class="s-recess" points="'+P([[a,RW],[c,RW],[c,mz-RW/2],[a,mz-RW/2]])+'"/><polygon class="s-recess" points="'+P([[a,mz+RW/2],[c,mz+RW/2],[c,g.h-RW],[a,g.h-RW]])+'"/>'}
+      return '<polygon class="s-recess" points="'+P([[a,RW],[c,RW],[c,g.h-RW],[a,g.h-RW]])+'"/>'},g.label);
+    var ul=li(g.q+" ×","12 mm backers "+g.w+" × "+g.h)+li(2*g.q+" ×","stiles "+g.h+" × "+RW)+li(2*g.q+" ×","top and bottom rails "+(g.w-2*RW)+" × "+RW);
+    if(g.mid)ul+=li(g.q+" ×","mid rails "+(g.w-2*RW)+" × "+RW+", centred "+g.midAt+" up");
+    ul+=li("For",g.secs.join(", ")+"; "+hingeCount(g.h)+" hinges each");
+    return '<div class="card"><h4>'+esc(g.label)+' × '+g.q+'</h4>'+svg+'<ul>'+ul+'</ul></div>'}).join("");
+  st.push({t:"Make the shaker doors",steps:[
+    "Each door is a 12 mm MR MDF backer with 6 mm MR MDF strips glued on for the shaker frame, 18 mm thick in total. Doors of the same size are grouped on the cards.",
+    "Rip enough 6 mm MDF into "+RW+" mm strips for every stile and rail.",
+    "Glue and pin the stiles flush with the long edges, then the top and bottom rails between them"+(m.doorGroups.some(function(g){return g.mid})?", then the mid rails at the same height on every door so the line carries across":"")+".",
+    "Lay the doors flat under weight overnight so they dry straight. Fill pin holes, ease the edges with 180 grit and prime every edge twice."],
+    after:'<div class="cards">'+dc+"</div>"});
+  st.push({t:"Hang the doors and finish",steps:[
+    "Bore 35 mm hinge cups 12 mm deep in the back of each door, 22 mm in from the hinge edge, 100 mm from the top and bottom and evenly between. Tall doors need four or five hinges; the cards give the number.",
+    "Fix the hinge plates to the "+(car?"carcass sides":"partitions")+", hang the doors and adjust the hinges until every gap is 3 mm and the faces are flush.",
+    push?"Fit a push-to-open latch behind each door near the opening edge, two on tall doors, adjusted so the door springs open about 30 mm.":"Fit the knobs on the opening edge, 1000 mm above the floor on the main doors and 60 mm up from the bottom on top box doors.",
+    B?"Fix the skirting across the front of the base, top edge level with the deck, and scribe or mitre it into the skirting on the side walls.":"",
+    "Caulk the joints between fillers, walls and ceiling, never between doors. Paint the doors and fillers in two top coats."]});
+  return st;
+};
+
+WR.build3D=function(m,ctx){
+  var root=ctx.root,mt=ctx.mt,p=m.p,W=p.w,H=p.h,D=p.d,T=m.T,B=m.B,RW=m.RW;
+  var X=function(u){return u},k3=mk3(mt,X),box=k3.box;
+  var st=ctx.stage,open=ctx.open,mP=m.M.part==="MFC"?mt.white:mt.ply,mS=m.M.shelf==="MFC"?mt.white:mt.ply,mD=m.M.drawer==="MFC"?mt.white:mt.ply;
+  box(root,-150,W+150,-20,0,-20,D+900,mt.floor);
+  box(root,-30,0,0,H,0,D+60,mt.glass);box(root,W,W+30,0,H,0,D+60,mt.glass);box(root,-30,W+30,H,H+30,0,D+60,mt.glass);
+  if(B){var bs=m.base,ft=B-18;
+    box(root,20,W-20,bs.pack,ft,D-56,D-18,mt.bat);box(root,20,W-20,bs.pack,ft,20,58,mt.bat);
+    bs.ju.forEach(function(u){box(root,u-19,u+19,bs.pack,ft,58,D-56,mt.bat)});
+    box(root,20,W-20,ft,B,20,D-18,mt.ply);
+    if(st>=3)box(root,0,W,0,B,D-18,D,mt.clad)}
+  var Dc=m.Dc,bk=m.back,Hm=m.Hm,Ht=m.Ht;
+  m.secs.forEach(function(sc){
+    if(m.carcass){
+      [[sc.x1,sc.x1+T],[sc.x2-T,sc.x2]].forEach(function(x){box(root,x[0],x[1],B,B+Hm,bk,Dc,mP);if(Ht)box(root,x[0],x[1],B+Hm,B+m.Hc,bk,Dc,mP)});
+      box(root,sc.x1,sc.x2,B,B+Hm,0,bk,mt.front);if(Ht)box(root,sc.x1,sc.x2,B+Hm,B+m.Hc,0,bk,mt.front);
+      box(root,sc.a,sc.b,m.zt-100,m.zt,bk,bk+T,mP);
+    }
+    box(root,sc.a,sc.b,B,m.zb,bk,Dc,mP);box(root,sc.a,sc.b,m.zt,B+Hm,bk,Dc,mP);
+    if(Ht){box(root,sc.a,sc.b,B+Hm,B+Hm+T,bk,Dc,mP);box(root,sc.a,sc.b,B+m.Hc-T,B+m.Hc,bk,Dc,mP)}
+    if(st<2)return;
+    sc.inn.shelves.forEach(function(sh){box(root,sc.a+(sh.fixed?0:1),sc.b-(sh.fixed?0:1),sh.y-T,sh.y,bk,sh.fixed?Dc:bk+m.sd,mS)});
+    sc.inn.rails.forEach(function(rl){var zc=bk+(Dc-bk)/2;box(root,sc.a+2,sc.b-2,rl.y-15,rl.y+15,zc-8,zc+8,mt.steel)});
+    if(sc.inn.drawers.length){
+      box(root,sc.a,sc.a+T,m.zb,m.zb+sc.inn.bank,bk,Dc,mP);box(root,sc.b-T,sc.b,m.zb,m.zb+sc.inn.bank,bk,Dc,mP);
+      var mid=(sc.a+sc.b)/2,dz=open*sc.Lr*.6;
+      sc.inn.drawers.forEach(function(dr){var g=new THREE.Group();g.position.z=dz;root.add(g);
+        var x1=mid-sc.bw/2,x2=mid+sc.bw/2,z2=Dc-20,z1=z2-sc.Lr;
+        box(g,x1,x1+T,dr.y,dr.y+dr.h,z1,z2,mD);box(g,x2-T,x2,dr.y,dr.y+dr.h,z1,z2,mD);
+        box(g,x1+T,x2-T,dr.y,dr.y+dr.h,z2-T,z2,mD);box(g,x1+T,x2-T,dr.y,dr.y+dr.h,z1,z1+T,mD);box(g,x1+T,x2-T,dr.y,dr.y+6,z1+T,z2-T,mt.front)})}
+  });
+  if(!m.carcass)m.pl.forEach(function(x){box(root,x,x+T,B,B+Hm,0,Dc,mP);if(Ht)box(root,x,x+T,B+Hm+T,B+m.Hc,0,Dc,mP)});
+  if(st<3)return;
+  if(m.fill>0){box(root,0,m.fill,B,B+m.Hc,D-18,D,mt.front);box(root,W-m.fill,W,B,B+m.Hc,D-18,D,mt.front)}
+  box(root,0,W,B+m.Hc,H,D-18,D,mt.front);
+  m.doors.forEach(function(d){
+    var hx=d.hinge==="L"?d.x1:d.x2,g=new THREE.Group();g.position.set(hx,0,D);
+    g.rotation.y=(d.hinge==="L"?-1:1)*open*(d.top?1.3:1.6);root.add(g);
+    var a=d.x1+RW,c=d.x2-RW;
+    box(g,d.x1,d.x2,d.y1,d.y2,D-18,D-6,mt.front,hx,D);
+    box(g,d.x1,a,d.y1,d.y2,D-6,D,mt.clad,hx,D);box(g,c,d.x2,d.y1,d.y2,D-6,D,mt.clad,hx,D);
+    box(g,a,c,d.y1,d.y1+RW,D-6,D,mt.clad,hx,D);box(g,a,c,d.y2-RW,d.y2,D-6,D,mt.clad,hx,D);
+    if(d.mid)box(g,a,c,m.MH-RW/2,m.MH+RW/2,D-6,D,mt.clad,hx,D);
+    if(p.open!=="push"){var kx=d.hinge==="L"?d.x2-RW/2:d.x1+RW/2;box(g,kx-14,kx+14,d.knob-14,d.knob+14,D,D+28,mt.steel,hx,D)}
+  });
+};
+
+/* =================== APP =================== */
+var TYPES={us:US,wr:WR};
+var KEY_P="furniture-projects",KEY_C="furniture-current",KEY_OLD="understairs-plans";
+var projects=[],proj=null,curId=null,view="project",cache={},shownUnit=null;
+
+function uid(){return "u"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function cleanDone(d){var o={};if(d&&typeof d==="object")Object.keys(d).forEach(function(k){if(/^s\d{1,2}$/.test(k)&&d[k]===true)o[k]=true});return o}
+function newUnit(type,name){return{id:uid(),type:type,name:name,inp:TYPES[type].normalise({}),done:{}}}
+function cleanUnit(u){return{id:String(u.id||uid()).slice(0,40),type:u.type,name:String(u.name||TYPES[u.type].label).slice(0,80),inp:TYPES[u.type].normalise(u.inp),done:cleanDone(u.done)}}
+function cleanProject(x){return{id:String(x.id||uid()).slice(0,40),name:String(x.name||"Untitled project").slice(0,80),
+  units:(Array.isArray(x.units)?x.units:[]).filter(function(u){return u&&TYPES[u.type]}).map(cleanUnit),updatedAt:num(x.updatedAt,0)}}
+function cur(){return proj&&proj.units.filter(function(u){return u.id===curId})[0]||null}
+function model(u){
+  var key=u.type+JSON.stringify(u.inp),c=cache[u.id];
+  if(c&&c.key===key)return c.m;
+  var m;try{m=TYPES[u.type].compute(u.inp)}catch(e){m=newModel(u.inp);m.errors.push("Something went wrong working out this design. Check the sizes.");if(window.console)console.error(e)}
+  cache[u.id]={key:key,m:m};return m;
+}
+
+/* ---------- storage ---------- */
+function load(){
+  var raw=null;try{raw=JSON.parse(localStorage.getItem(KEY_P)||"null")}catch(e){}
+  projects=Array.isArray(raw)?raw.filter(function(x){return x&&typeof x==="object"}).map(cleanProject):[];
+  if(!projects.length){
+    var old=[];try{old=JSON.parse(localStorage.getItem(KEY_OLD)||"[]")||[]}catch(e){}
+    if(Array.isArray(old)&&old.length){
+      projects=[{id:uid(),name:"My project",updatedAt:Date.now(),units:old.filter(function(x){return x&&typeof x==="object"}).map(function(pl){
+        return cleanUnit({type:"us",name:pl.name||"Under-stairs unit",inp:pl.inputs,done:pl.done})})}];
+    }else projects=[{id:uid(),name:"My project",updatedAt:0,units:[newUnit("us","Hall stairs"),newUnit("wr","Main bedroom wardrobe")]}];
+    load.fresh=true;
+  }
+  var cid=null;try{cid=localStorage.getItem(KEY_C)}catch(e){}
+  proj=projects.filter(function(x){return x.id===cid})[0]||projects.slice().sort(function(a,b){return b.updatedAt-a.updatedAt})[0];
+  curId=proj.units.length?proj.units[0].id:null;
+}
+var saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
+function saveNow(){
+  proj.updatedAt=Date.now();
+  if(projects.indexOf(proj)<0)projects.push(proj);
+  try{localStorage.setItem(KEY_P,JSON.stringify(projects));localStorage.setItem(KEY_C,proj.id);$("#savestatus").textContent="Saved in this browser."}
+  catch(e){$("#savestatus").textContent="Could not save: this browser is blocking storage, so changes will be lost when you close the page."}
+}
+
+/* ---------- 3D ---------- */
+var v3={ready:false,az:-.6,el:.32,zoom:1,stage:3,open:.45};
+function init3D(){
+  var box=$("#view3d");
+  if(!window.THREE){box.innerHTML='<p class="msg">The 3D view could not load. The drawings show the same design.</p>';return}
+  try{v3.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){box.innerHTML='<p class="msg">This browser cannot show 3D graphics. The drawings show the same design.</p>';return}
+  v3.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  v3.scene=new THREE.Scene();v3.cam=new THREE.PerspectiveCamera(32,1.4,10,60000);
+  v3.scene.add(new THREE.AmbientLight(0xffffff,.72));
+  var d1=new THREE.DirectionalLight(0xffffff,.55);d1.position.set(.5,1,1.2);v3.scene.add(d1);
+  var d2=new THREE.DirectionalLight(0xffffff,.22);d2.position.set(-1,.4,.3);v3.scene.add(d2);
+  v3.root=new THREE.Group();v3.scene.add(v3.root);
+  var M=function(c,o){return new THREE.MeshLambertMaterial(Object.assign({color:c,side:THREE.DoubleSide},o||{}))};
+  v3.mat={white:M(0xf4f5f2),ply:M(0xdcc08f),bat:M(0xeed9b0),front:M(0x9fb5b0),clad:M(0xb4c7c2),steel:M(0x7d8a90),floor:M(0x8a9a9d,{transparent:true,opacity:.35}),glass:M(0x8a9a9d,{transparent:true,opacity:.16,depthWrite:false}),
+    edge:new THREE.LineBasicMaterial({color:0x2b3d44,transparent:true,opacity:.55})};
+  var cv=v3.renderer.domElement;cv.setAttribute("aria-label","3D model of the unit");cv.setAttribute("role","img");box.appendChild(cv);
+  var drag=null;
+  cv.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor="grabbing"});
+  cv.addEventListener("pointermove",function(e){if(!drag)return;v3.az-=(e.clientX-drag.x)*.008;if(e.pointerType==="mouse")v3.el=clamp(v3.el+(e.clientY-drag.y)*.006,-.05,1.5);drag={x:e.clientX,y:e.clientY};draw3D()});
+  var end=function(){drag=null;cv.style.cursor="grab"};
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+  if(window.ResizeObserver)new ResizeObserver(size3D).observe(box);
+  v3.ready=true;size3D();
+}
+function size3D(){
+  if(!v3.ready)return;var w=$("#view3d").clientWidth;if(!w)return;var h=R(Math.min(520,Math.max(260,w*.72)));
+  v3.renderer.setSize(w,h,false);v3.renderer.domElement.style.height=h+"px";v3.cam.aspect=w/h;v3.cam.updateProjectionMatrix();draw3D();
+}
+function draw3D(){
+  var u=cur();if(!v3.ready||!u||view!=="unit")return;var m=model(u);if(m.errors.length)return;
+  var c=TYPES[u.type].cam(m),t=new THREE.Vector3(c.x,c.y,c.z);
+  var r=v3.zoom*1.12*c.diag/(2*Math.tan(16*Math.PI/180))/Math.min(1,v3.cam.aspect);
+  v3.cam.position.set(t.x+r*Math.sin(v3.az)*Math.cos(v3.el),t.y+r*Math.sin(v3.el),t.z+r*Math.cos(v3.az)*Math.cos(v3.el));
+  v3.cam.lookAt(t);v3.renderer.render(v3.scene,v3.cam);
+}
+function build3D(){
+  if(!v3.ready)return;
+  var root=v3.root;root.traverse(function(o){if(o.geometry)o.geometry.dispose()});
+  while(root.children.length)root.remove(root.children[0]);
+  var u=cur();if(!u){v3.renderer.clear();return}
+  var m=model(u);if(m.errors.length){v3.renderer.clear();return}
+  var key=u.id+(u.inp.low||"");if(v3.for!==key){v3.for=key;v3.az=TYPES[u.type].cam(m).az;v3.el=.32;v3.zoom=1}
+  TYPES[u.type].build3D(m,{root:root,mt:v3.mat,stage:v3.stage,open:v3.open});
   draw3D();
 }
 
-/* ---------- render ---------- */
-function render(){
-  var p=state.inp;
-  $("#lab-hmin").textContent="Min height ("+p.low+")";
-  $("#lab-hmax").textContent="Max height ("+(p.low==="left"?"right":"left")+")";
-  $("#skh").disabled=p.skirt!=="keep";$("#midh").disabled=p.mid==="none";$("#dshelf").disabled=p.tall!=="door";
-  $("#skirtnote").textContent=p.skirt==="keep"?"The unit sits on a levelled, battened base the height of the skirting, which also deals with an uneven floor. 120 mm is the common UK size; measure yours.":"The unit sits straight on the floor, so the floor needs to be sound and level and the skirting inside the opening comes off.";
-  $("#methodnote").textContent=p.method==="modular"?"Each bay is a self-contained carcass with its own two sides and a back. Build and test them in the workshop, carry them in, then screw them to each other, the floor and the walls. Bays come out a little narrower because neighbouring modules have a side each.":"Partitions are fixed to the floor and stair underside one at a time, and neighbouring bays share a partition. Uses the least material but all the work happens on site.";
-  $("#gradenote").textContent={premium:"Strongest and best looking inside, with clean edges that hold screws well. The most expensive option.",
-    standard:"Same sizes and strength for normal household loads at a lower sheet price. Faces are rougher, so sand and seal or paint the insides.",
-    mfc:"White wipe-clean interior from 600 mm wide furniture boards. Partitions, shelves and rails in MFC; carriage end panels, bases and any raised base stay in ply. Bays are kept to 600 mm so shelves fit one board.",
-    budget:"Cheapest. Fixed partitions and shelves in MR MDF; the moving carriages and any raised base stay in ply because they take the racking and screw loads."}[p.grade];
-  model=compute(p);
-  var notes=model.errors.map(function(e){return '<div class="note err">'+esc(e)+'</div>'}).concat(model.warnings.map(function(e){return '<div class="note warn">'+esc(e)+'</div>'}));
-  $("#notes").innerHTML=notes.join("");
-  var ok=!model.errors.length;
-  $("#copy").disabled=!ok;
-  if(!ok){
-    $("#pitch").textContent="";
-    $("#tiles").innerHTML='<p class="lede">Fix the highlighted sizes to see the design.</p>';build3D();
-    ["#elev","#plan","#baytable","#cuttable","#hwtable","#guide","#tools"].forEach(function(s){$(s).innerHTML=""});
-    return;
+/* ---------- tables ---------- */
+function cutTable(m){
+  var o='<table><thead><tr><th>Part</th><th>For</th><th class="n">Qty</th><th class="n">Length</th><th class="n">Width</th><th>Notes</th></tr></thead><tbody>';
+  Object.keys(MAT).forEach(function(k){
+    var rows=m.parts.filter(function(q){return q.mat===k});if(!rows.length)return;
+    o+='<tr class="grp"><td colspan="6">'+esc(MAT[k])+'</td></tr>';
+    rows.forEach(function(q){o+='<tr>'+td(q.name)+td(q.bay)+td(q.qty,"n")+td(q.len,"n")+td(q.wid==null?"":q.wid,"n")+td(q.note,"small")+'</tr>'})});
+  return o+'</tbody></table>';
+}
+function cutCsv(u,m){
+  var rows=[["Unit","Material","Part","For","Qty","Length mm","Width mm","Notes"]];
+  m.parts.forEach(function(q){rows.push([u.name,MAT[q.mat],q.name,q.bay,q.qty,q.len,q.wid==null?"":q.wid,q.note])});
+  return csvText(rows);
+}
+function materialRows(sum,withUnits){
+  var o="",cols=withUnits?6:5;
+  o+='<tr class="grp"><td colspan="'+cols+'">Sheets and boards</td></tr>';
+  sum.sheets.forEach(function(sh){o+='<tr>'+td(sh.n,"n")+td(sheetName(sh.mat))+td((sh.area/1e6).toFixed(2)+" m² of parts"+(sh.over?"; "+sh.over+" part"+(sh.over>1?"s are":" is")+" bigger than one sheet and must be joined":""),"small")+(withUnits?td(sh.units.join(", "),"small"):"")+td(packText(sh.mat,sh.n))+linkCell(sh.mat)+'</tr>'});
+  if(sum.timber.length){o+='<tr class="grp"><td colspan="'+cols+'">Timber</td></tr>';
+    sum.timber.forEach(function(t){o+='<tr>'+td(t.n,"n")+td(t.label+", "+(t.stock/1000)+" m lengths")+td((t.total/1000).toFixed(1)+" m of pieces, cut from "+t.n+" length"+(t.n>1?"s":""),"small")+(withUnits?td("","small"):"")+td(packText(t.key,t.n))+linkCell(t.key)+'</tr>'})}
+  o+='<tr class="grp"><td colspan="'+cols+'">Hardware and fixings</td></tr>';
+  sum.hardware.forEach(function(h){o+='<tr>'+td(h.q,"n")+td(h.item)+td(h.note,"small")+(withUnits?td(h.units.join(", "),"small"):"")+td(packText(h.buy,h.q))+linkCell(h.buy)+'</tr>'});
+  return o;
+}
+function hwTable(sum){
+  return '<table><thead><tr><th class="n">Need</th><th>Item</th><th>Notes</th><th>Buy</th><th>Link</th></tr></thead><tbody>'+materialRows(sum,false)+'</tbody></table>';
+}
+
+/* ---------- project view ---------- */
+function renderProject(){
+  $("#pname").value!==proj.name&&document.activeElement!==$("#pname")&&($("#pname").value=proj.name);
+  renderProjectList();
+  var units=proj.units,o;
+  if(!units.length)o='<p class="tools">No units yet. Add an under-stairs unit or a built-in wardrobe to start.</p>';
+  else{
+    o='<table><thead><tr><th>Unit</th><th>Type</th><th>Size</th><th>Design</th><th class="n">Sheets</th><th></th></tr></thead><tbody>';
+    units.forEach(function(u){
+      var T=TYPES[u.type],m=model(u),ok=!m.errors.length,sh=0;
+      if(ok)summarise([{m:m}]).sheets.forEach(function(s){sh+=s.n});
+      o+='<tr><td><button type="button" class="link" data-open="'+esc(u.id)+'">'+esc(u.name)+'</button></td>'+td(T.short)+td(T.size(u.inp),"small")+
+        (ok?td(T.summary(m),"small"):'<td class="small"><span class="pill bad">Needs fixing</span></td>')+td(ok?sh:"","n")+
+        '<td><div class="row nowrap"><button type="button" class="ghost sm" data-open="'+esc(u.id)+'">Edit</button><button type="button" class="ghost sm" data-dup="'+esc(u.id)+'">Duplicate</button><button type="button" class="danger sm" data-del="'+esc(u.id)+'">Delete</button></div></td></tr>';
+    });
+    o+='</tbody></table>';
   }
-  $("#pitch").textContent="Rake "+model.deg+"°";
-  var nr=0;model.bays.forEach(function(b){nr+=b.runners||0});
-  var sheets=0;model.sheets.forEach(function(s){sheets+=s.n});
-  var cut=0;model.parts.forEach(function(q){cut+=q.qty});
-  $("#tiles").innerHTML=[[model.n,"bays, "+R(model.cw)+" mm clear"],[cut,"parts to cut"],[sheets,"sheets of board"],[nr,"runners, "+model.L+" mm"]]
+  $("#unittable").innerHTML=o;
+  // order list
+  var good=units.map(function(u){return{u:u,name:u.name,m:model(u)}}).filter(function(x){return !x.m.errors.length});
+  var bad=units.length-good.length;
+  if(!good.length){$("#ordertiles").innerHTML="";$("#ordertable").innerHTML='<p class="tools">'+(units.length?"Fix the units marked above to see the order list.":"The order list appears here once you add a unit.")+'</p>';$("#copyorder").disabled=true;return}
+  $("#copyorder").disabled=false;
+  var sum=summarise(good);proj._sum=sum;
+  var sheets=0,lens=0,run=0,hin=0;sum.sheets.forEach(function(s){sheets+=s.n});sum.timber.forEach(function(t){lens+=t.n});
+  sum.hardware.forEach(function(h){if(/runner/.test(h.item))run+=h.q;if(/hinge/.test(h.item))hin+=h.q});
+  $("#ordertiles").innerHTML=[[good.length,"unit"+(good.length>1?"s":"")+(bad?", "+bad+" left out until fixed":"")],[sheets,"sheets and boards"],[lens,"lengths of timber"],[run,"runners"],[hin,"hinges"]]
     .map(function(t){return '<div class="tile"><b>'+t[0]+'</b><span>'+esc(t[1])+'</span></div>'}).join("");
-  $("#elev").innerHTML=drawElevation(model);
-  $("#plan").innerHTML=drawPlan(model);
-  renderTables(model);renderGuide(model);build3D();
+  $("#ordertable").innerHTML='<table><thead><tr><th class="n">Need</th><th>Item</th><th>Notes</th><th>Used in</th><th>Buy</th><th>Link</th></tr></thead><tbody>'+materialRows(sum,true)+'</tbody></table>';
 }
-
-function fillForm(){
-  var p=state.inp;
-  $("#low-"+p.low).checked=true;
-  ["hmin","hmax","w","d","rail"].forEach(function(k){$("#"+k).value=p[k]});
-  $("#bays").value=p.bays;$("#tall").value=p.tall;$("#name").value=state.name;
-  $("#sk-"+p.skirt).checked=true;$("#skh").value=p.skh;$("#grade").value=p.grade;$("#mid").value=p.mid;$("#midh").value=p.midh;$("#dshelf").value=p.dshelf;$("#method").value=p.method;
+function orderCsv(){
+  var sum=proj._sum,rows=[["Section","Need","Item","Notes","Used in","Buy","Link"]];if(!sum)return "";
+  sum.sheets.forEach(function(s){rows.push(["Sheets",s.n,sheetName(s.mat),(s.area/1e6).toFixed(2)+" m² of parts",s.units.join("; "),packText(s.mat,s.n),BQ[s.mat]?BQ[s.mat][0]:""])});
+  sum.timber.forEach(function(t){rows.push(["Timber",t.n,t.label+", "+(t.stock/1000)+" m lengths",(t.total/1000).toFixed(1)+" m of pieces","",packText(t.key,t.n),BQ[t.key]?BQ[t.key][0]:""])});
+  sum.hardware.forEach(function(h){rows.push(["Hardware",h.q,h.item,h.note,h.units.join("; "),packText(h.buy,h.q),BQ[h.buy]?BQ[h.buy][0]:""])});
+  return csvText(rows);
 }
-function readForm(){
-  var num=function(id){var v=$("#"+id).value;return v===""?NaN:Number(v)};
-  state.inp={low:$("#low-right").checked?"right":"left",hmin:num("hmin"),hmax:num("hmax"),w:num("w"),d:num("d"),
-    bays:$("#bays").value,tall:$("#tall").value,rail:Math.min(120,Math.max(40,num("rail")||70)),
-    skirt:$("#sk-keep").checked?"keep":"remove",skh:num("skh"),grade:$("#grade").value,
-    mid:$("#mid").value,midh:Math.min(1500,Math.max(300,num("midh")||900)),dshelf:$("#dshelf").value,method:$("#method").value};
-  state.name=$("#name").value;
-  render();
-}
-
-/* ---------- saved plans ---------- */
-function setStatus(t){$("#status").textContent=t}
-function renderPlans(){
+function renderProjectList(){
+  var others=projects.filter(function(x){return x!==proj});
+  $("#projcount").textContent=others.length;
   var box=$("#plans");box.textContent="";
-  var list=plans.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
-  if(!list.length&&store.mode!=="wait"){var e=document.createElement("p");e.className="status";e.textContent="No saved plans yet. Name this one and save it.";box.appendChild(e)}
-  list.forEach(function(pl){
-    var i=normalise(pl.inputs),row=document.createElement("div");row.className="plan"+(pl.id===state.id?" on":"");
+  if(!others.length){var e=document.createElement("p");e.className="status";e.textContent="No other projects. New project starts an empty one; this one stays saved.";box.appendChild(e);return}
+  others.sort(function(a,b){return b.updatedAt-a.updatedAt}).forEach(function(x){
+    var row=document.createElement("div");row.className="plan";
     var info=document.createElement("div"),st=document.createElement("strong"),sm=document.createElement("small");
-    st.textContent=String(pl.name||"Untitled plan").slice(0,80);
-    sm.textContent=i.w+" w × "+i.hmin+"–"+i.hmax+" h × "+i.d+" d, low "+i.low;
-    info.appendChild(st);info.appendChild(sm);
+    st.textContent=x.name;sm.textContent=x.units.length+" unit"+(x.units.length===1?"":"s");info.appendChild(st);info.appendChild(sm);
     var btns=document.createElement("div");btns.className="row";
     var open=document.createElement("button");open.type="button";open.className="ghost";open.textContent="Open";
-    open.onclick=function(){state={name:String(pl.name||"").slice(0,80),id:pl.id,inp:i,done:cleanDone(pl.done)};fillForm();render();renderPlans();setStatus("Opened “"+state.name+"”.")};
+    open.onclick=function(){proj=x;curId=x.units.length?x.units[0].id:null;view="project";save();render();$("#savestatus").textContent="Opened “"+x.name+"”."};
     var del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete";
-    del.onclick=function(){
-      if(del.dataset.arm!=="1"){del.dataset.arm="1";del.textContent="Confirm delete";setTimeout(function(){del.dataset.arm="";del.textContent="Delete"},4000);return}
-      removePlan(pl.id);
-    };
+    del.onclick=function(){if(del.dataset.arm!=="1"){del.dataset.arm="1";del.textContent="Confirm delete";setTimeout(function(){del.dataset.arm="";del.textContent="Delete"},4000);return}
+      projects=projects.filter(function(y){return y!==x});saveNow();renderProjectList()};
     btns.appendChild(open);btns.appendChild(del);row.appendChild(info);row.appendChild(btns);box.appendChild(row);
   });
 }
-function cleanDone(d){var o={};if(d&&typeof d==="object")["s1","s2","s3","s4","s5","s6","s7","s8"].forEach(function(k){if(d[k]===true)o[k]=true});return o}
-function localLoad(){try{plans=JSON.parse(localStorage.getItem("understairs-plans")||"[]")||[]}catch(e){plans=[]}}
-function localSave(){try{localStorage.setItem("understairs-plans",JSON.stringify(plans));return true}catch(e){return false}}
-function newId(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-async function savePlan(){
-  if(model&&model.errors.length){setStatus("Fix the sizes above before saving.");return}
-  var name=(state.name||"").trim();
-  if(!name){setStatus("Give the plan a name first.");$("#name").focus();return}
-  if(store.mode==="wait"){setStatus("Still connecting to saved plans. Try again in a moment.");return}
-  var id=state.id||newId(),body={name:name,inputs:normalise(state.inp),done:cleanDone(state.done),updatedAt:Date.now()};
-  $("#save").disabled=true;
-  try{
-    {plans=plans.filter(function(x){return x.id!==id});plans.push(Object.assign({id:id},body));if(!localSave())throw new Error("local")}
-    state.id=id;setStatus("Saved “"+name+"”"+(store.mode==="local"?" in this browser only.":"."));
-  }catch(e){
-    setStatus(e&&e.code==="quota_exceeded"?"Storage is full. Delete a plan and try again.":"Could not save. You may only have view access to this page.");
-  }
-  $("#save").disabled=false;renderPlans();
+/* ---------- unit view ---------- */
+function showUnit(){
+  var u=cur();if(!u)return;var T=TYPES[u.type];
+  $("#form-us").hidden=u.type!=="us";$("#form-wr").hidden=u.type!=="wr";
+  T.fill(u.inp);$("#uname").value=u.name;
+  $("#st-1-lab").textContent=T.stages3d[0];$("#st-2-lab").textContent=T.stages3d[1];$("#open3d-lab").textContent=T.slider;
+  $("#h-el").textContent=T.titleA;$("#sub-el").textContent=T.subA;$("#h-pl").textContent=T.titleB;$("#sub-pl").textContent=T.subB;
+  shownUnit=u.id;
 }
-async function removePlan(id){
-  try{
-    {plans=plans.filter(function(x){return x.id!==id});localSave()}
-    if(state.id===id)state.id=null;setStatus("Plan deleted.");
-  }catch(e){setStatus("Could not delete that plan.")}
-  renderPlans();
+function renderUnit(){
+  var u=cur();if(!u){view="project";render();return}
+  if(shownUnit!==u.id)showUnit();
+  var T=TYPES[u.type],p=u.inp;
+  T.notes(p);
+  var m=model(u);
+  if(T.after&&!m.errors.length)T.after(m);
+  $("#notes").innerHTML=m.errors.map(function(e){return '<div class="note err">'+esc(e)+'</div>'}).concat(m.warnings.map(function(e){return '<div class="note warn">'+esc(e)+'</div>'})).join("");
+  var ok=!m.errors.length;$("#copy").disabled=!ok;
+  if(!ok){$("#pitch").textContent="";$("#tiles").innerHTML='<p class="lede">Fix the highlighted sizes to see the design.</p>';
+    ["#elev","#plan","#baytable","#cuttable","#hwtable","#guide","#tools"].forEach(function(s){$(s).innerHTML=""});build3D();return}
+  $("#pitch").textContent=m.pill||"";
+  var sum=summarise([{m:m,name:u.name}]),sheets=0,cut=0;sum.sheets.forEach(function(s){sheets+=s.n});m.parts.forEach(function(q){cut+=q.qty});
+  $("#tiles").innerHTML=m.tiles.concat([[cut,"parts to cut"],[sheets,"sheets and boards"]]).map(function(t){return '<div class="tile"><b>'+t[0]+'</b><span>'+esc(t[1])+'</span></div>'}).join("");
+  $("#elev").innerHTML=T.drawA(m);$("#plan").innerHTML=T.drawB(m);
+  $("#baytable").innerHTML=T.schedule(m);
+  $("#cuttable").innerHTML=cutTable(m);
+  $("#hwtable").innerHTML=hwTable(sum);
+  var st=T.guide(m);$("#tools").textContent=m.tools||"";$("#guide").innerHTML=renderStages(st,u.done);
+  build3D();
 }
-function initStore(){
-  store.mode="local";localLoad();setStatus("Plans are saved in this browser only.");renderPlans();
+
+function render(){
+  var u=cur();
+  if(view==="unit"&&!u)view="project";
+  $("#view-project").hidden=view!=="project";$("#view-unit").hidden=view!=="unit";
+  $("#tab-project").setAttribute("aria-current",view==="project"?"page":"false");
+  $("#tab-unit").setAttribute("aria-current",view==="unit"?"page":"false");
+  $("#tab-unit").disabled=!u;$("#tab-unit-name").textContent=u?u.name:"no unit yet";
+  if(view==="project")renderProject();else{renderUnit();size3D()}
+}
+function openUnit(id){curId=id;view="unit";shownUnit=null;render();window.scrollTo(0,0)}
+function addUnit(type){
+  var T=TYPES[type],n=proj.units.filter(function(u){return u.type===type}).length+1;
+  var u=newUnit(type,(type==="us"?"Under-stairs unit ":"Wardrobe ")+n);proj.units.push(u);save();openUnit(u.id);
+}
+function dupUnit(id){
+  var u=proj.units.filter(function(x){return x.id===id})[0];if(!u)return;
+  var c=cleanUnit(JSON.parse(JSON.stringify(u)));c.id=uid();c.name=(u.name+" (copy)").slice(0,80);c.done={};
+  proj.units.splice(proj.units.indexOf(u)+1,0,c);save();return c;
+}
+function delUnit(id){
+  proj.units=proj.units.filter(function(x){return x.id!==id});delete cache[id];
+  if(curId===id){curId=proj.units.length?proj.units[0].id:null;view="project"}
+  save();render();
 }
 
 /* ---------- boot ---------- */
-function start(data){
-  if(data&&data.inp){state={name:String(data.name||""),id:data.id||null,inp:normalise(data.inp),done:cleanDone(data.done)}}
-  init3D();fillForm();render();renderPlans();
-  $("#guide").addEventListener("change",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.done;if(!k)return;
-    if(e.target.checked)state.done[k]=true;else delete state.done[k];e.target.closest(".stage").classList.toggle("done",e.target.checked)});
-  document.querySelectorAll('input[name="stage3d"]').forEach(function(el){el.addEventListener("change",function(){v3.stage=Number(el.value);build3D()})});
-  $("#open3d").addEventListener("input",function(e){v3.open=Number(e.target.value)/100;build3D()});
-  document.querySelectorAll("[data-view]").forEach(function(bt){bt.addEventListener("click",function(){var s=state.inp.low==="left"?-1:1,v=bt.dataset.view;
-    if(v==="front"){v3.az=0;v3.el=.08}else if(v==="top"){v3.az=0;v3.el=1.45}else{v3.az=s*.62;v3.el=.32}v3.zoom=1;draw3D()})});
-  document.querySelectorAll("[data-zoom]").forEach(function(bt){bt.addEventListener("click",function(){v3.zoom=Math.max(.35,Math.min(2.2,v3.zoom*Number(bt.dataset.zoom)));draw3D()})});
-  document.querySelectorAll("#opening input, #opening select, #name").forEach(function(el){el.addEventListener("input",readForm);el.addEventListener("change",readForm)});
-  $("#save").addEventListener("click",savePlan);
-  $("#new").addEventListener("click",function(){state={name:"",id:null,inp:Object.assign({},DEF),done:{}};fillForm();render();renderPlans();setStatus("Started a new plan.")});
-  $("#copy").addEventListener("click",function(){
-    var out=$("#copystatus");
-    try{navigator.clipboard.writeText(csv(model)).then(function(){out.textContent="Cut list copied."},function(){out.textContent="Copying was blocked by the browser."})}
-    catch(e){out.textContent="Copying was blocked by the browser."}
+function start(){
+  load();init3D();
+  $("#tab-project").addEventListener("click",function(){view="project";render()});
+  $("#tab-unit").addEventListener("click",function(){if(cur()){view="unit";render()}});
+  $("#backproj").addEventListener("click",function(){view="project";render();window.scrollTo(0,0)});
+  $("#pname").addEventListener("input",function(e){proj.name=e.target.value.slice(0,80)||"Untitled project";save()});
+  $("#newproj").addEventListener("click",function(){proj={id:uid(),name:"New project",units:[],updatedAt:Date.now()};projects.push(proj);curId=null;view="project";$("#pname").value=proj.name;save();render();$("#pname").focus();$("#pname").select()});
+  $("#add-us").addEventListener("click",function(){addUnit("us")});
+  $("#add-wr").addEventListener("click",function(){addUnit("wr")});
+  $("#unittable").addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    if(b.dataset.open)openUnit(b.dataset.open);
+    else if(b.dataset.dup){dupUnit(b.dataset.dup);render()}
+    else if(b.dataset.del){if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Confirm delete";setTimeout(function(){if(b.isConnected){b.dataset.arm="";b.textContent="Delete"}},4000);return}delUnit(b.dataset.del)}
   });
-  initStore();
+  $("#uname").addEventListener("input",function(e){var u=cur();if(!u)return;u.name=e.target.value.slice(0,80)||TYPES[u.type].label;$("#tab-unit-name").textContent=u.name;save()});
+  ["us","wr"].forEach(function(t){
+    var f=$("#form-"+t),h=function(){var u=cur();if(!u||u.type!==t)return;u.inp=TYPES[t].read();save();renderUnit()};
+    f.addEventListener("input",h);f.addEventListener("change",h);
+  });
+  $("#dupunit").addEventListener("click",function(){var u=cur();if(!u)return;var c=dupUnit(u.id);if(c)openUnit(c.id)});
+  $("#delunit").addEventListener("click",function(e){var b=e.target,u=cur();if(!u)return;
+    if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Confirm delete";setTimeout(function(){b.dataset.arm="";b.textContent="Delete this unit"},4000);return}
+    b.dataset.arm="";b.textContent="Delete this unit";delUnit(u.id)});
+  $("#guide").addEventListener("change",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.done,u=cur();if(!k||!u)return;
+    if(e.target.checked)u.done[k]=true;else delete u.done[k];e.target.closest(".stage").classList.toggle("done",e.target.checked);save()});
+  $$('input[name="stage3d"]').forEach(function(el){el.addEventListener("change",function(){v3.stage=Number(el.value);build3D()})});
+  $("#open3d").addEventListener("input",function(e){v3.open=Number(e.target.value)/100;build3D()});
+  $$("[data-view]").forEach(function(bt){bt.addEventListener("click",function(){var u=cur();if(!u)return;var v=bt.dataset.view,d=TYPES[u.type].cam(model(u)).az;
+    if(v==="front"){v3.az=0;v3.el=.08}else if(v==="top"){v3.az=0;v3.el=1.45}else{v3.az=d;v3.el=.32}v3.zoom=1;draw3D()})});
+  $$("[data-zoom]").forEach(function(bt){bt.addEventListener("click",function(){v3.zoom=clamp(v3.zoom*Number(bt.dataset.zoom),.35,2.2);draw3D()})});
+  $("#copy").addEventListener("click",function(){var u=cur();if(u)copyText(cutCsv(u,model(u)),$("#copystatus"),"Cut list copied.")});
+  $("#copyorder").addEventListener("click",function(){copyText(orderCsv(),$("#ordercopy"),"Order list copied.")});
+  render();if(load.fresh)saveNow();
+  try{localStorage.setItem("furniture-probe","1");localStorage.removeItem("furniture-probe");$("#savestatus").textContent="Changes save automatically in this browser."}catch(e){$("#savestatus").textContent="This browser is blocking storage, so changes will be lost when you close the page."}
 }
-start({});
+start();
+
 })();
 </script>
 </body>
