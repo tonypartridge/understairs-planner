@@ -156,6 +156,20 @@ button.sm{padding:5px 9px;font-size:13px}
 .s-knob{fill:var(--ink)}
 .s-inner{fill:var(--paper);stroke:none}
 #wr-layout{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+[hidden]{display:none !important}
+.view{display:grid;gap:20px}
+.form{display:grid;gap:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tab{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:500}
+.tab[aria-current="page"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tab:disabled{opacity:.45}
+button.link{background:none;border:0;padding:0;color:var(--accent);font:600 14px var(--body);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+button.sm{padding:5px 9px;font-size:13px}
+.row.nowrap{flex-wrap:nowrap}
+.pill.bad{border-color:var(--dim);color:var(--dim)}
+.s-knob{fill:var(--ink)}
+.s-inner{fill:var(--paper);stroke:none}
+#wr-layout{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 </style>
 </head>
 <body>
@@ -228,6 +242,12 @@ button.sm{padding:5px 9px;font-size:13px}
             <label for="us-skh">Skirting height<span class="unit"><input type="number" id="us-skh" inputmode="numeric" min="60" max="300" step="5"></span></label>
           </div>
           <p class="status" id="us-skirtnote"></p>
+          <div class="fields">
+            <label for="us-pd">Plinth shoe drawers
+              <select id="us-pd"><option value="none">None</option><option value="drawers">Push-to-open drawers in the plinth</option></select></label>
+            <label for="us-plh">Plinth height<span class="unit"><input type="number" id="us-plh" inputmode="numeric" min="100" max="300" step="5"></span></label>
+          </div>
+          <p class="status" id="us-pdnote"></p>
           <label for="us-runner">Drawer runners
             <select id="us-runner"><option value="side">Side-mounted, fixed to the partitions</option><option value="bottom">Bottom-mounted, fixed to the floor</option></select></label>
           <p class="status" id="us-runnernote"></p>
@@ -270,6 +290,12 @@ button.sm{padding:5px 9px;font-size:13px}
             <label for="wr-skh">Skirting height<span class="unit"><input type="number" id="wr-skh" inputmode="numeric" min="60" max="300" step="5"></span></label>
           </div>
           <p class="status" id="wr-skirtnote"></p>
+          <div class="fields">
+            <label for="wr-pd">Plinth shoe drawers
+              <select id="wr-pd"><option value="none">None</option><option value="drawers">Push-to-open drawers in the plinth</option></select></label>
+            <label for="wr-plh">Plinth height<span class="unit"><input type="number" id="wr-plh" inputmode="numeric" min="100" max="300" step="5"></span></label>
+          </div>
+          <p class="status" id="wr-pdnote"></p>
           <div class="fields">
             <label for="wr-ht">Height
               <select id="wr-ht"><option value="ceiling">Floor to ceiling, top cupboards on tall ceilings</option><option value="full">Floor to ceiling, full-height doors</option><option value="set">Set height, open above</option></select></label>
@@ -466,29 +492,100 @@ function newModel(p){
   m.hw=function(q,item,note,buy,once){if(q>0)m.hardware.push({q:q,item:item,note:note||"",buy:buy||"",once:!!once})};
   return m;
 }
-/* levelled base under kept skirting */
-function addBase(m,W,D,joints,B,deckMat){
+/* levelled base: under kept skirting, or a plinth with shoe drawers */
+function baseHeight(p){var keep=p.skirt==="keep";return p.pd==="drawers"?Math.max(p.plh,keep?p.skh:0):(keep?p.skh:0)}
+function baseErrors(m,p){
+  if(p.skirt==="keep"&&!(p.skh>=60&&p.skh<=300))m.errors.push("Skirting height should be between 60 and 300 mm.");
+  if(p.pd==="drawers"&&!(p.plh>=100&&p.plh<=300))m.errors.push("Plinth height for shoe drawers should be between 100 and 300 mm.");
+}
+function addBase(m,W,D,joints,B,o){
+  o=o||{};var drw=!!o.drawers;
   var stock=[140,89,63,38].filter(function(x){return x<=B-21})[0]||38, pack=B-18-stock, Df=D-38;
-  var ju=joints.map(function(u){return R(clamp(u,39,W-39))}).sort(function(a,b){return a-b}).filter(function(u,i,a){return i===0||u-a[i-1]>60});
+  var pts=joints.slice();if(drw)pts.push(39,W-39);
+  var ju=pts.map(function(u){return R(clamp(u,39,W-39))}).sort(function(a,b){return a-b}).filter(function(u,i,a){return i===0||u-a[i-1]>60});
   var pieces=Math.ceil((W-40)/2440);
-  m.base={stock:stock,pack:pack,Df:Df,ju:ju,W:W,D:D};
-  m.add("Base","Front and back rail",2,"CLS",W-40,stock,"On edge, packed level");
-  m.add("Base","Cross joist",ju.length,"CLS",Df-76,stock,"Between the rails");
-  m.add("Base","Deck",pieces,deckMat,(W-40)/pieces,D-38,"Butts the skirting at the back and ends"+(pieces>1?"; join over a joist":""));
-  m.hw(ju.length*4,"5 × 100 mm wood screw","Base frame joints, two per joint","S5100");
+  m.base={stock:stock,pack:pack,Df:Df,ju:ju,W:W,D:D,drawers:null};
+  m.add("Base",drw?"Back rail":"Front and back rail",drw?1:2,"CLS",W-40,stock,"On edge, packed level");
+  m.add("Base","Cross joist",ju.length,"CLS",drw?Df-38:Df-76,stock,drw?"From the back rail to the front; drawers run between them":"Between the rails");
+  m.add("Base","Deck",pieces,o.deck,(W-40)/pieces,D-38,(drw?"Over the frame and drawers":"Butts the skirting at the back and ends")+(pieces>1?"; join over a joist":""));
+  m.hw(ju.length*(drw?2:4),"5 × 100 mm wood screw","Base frame joints, two per joint","S5100");
   m.hw(1,"Plastic shims or ply packers","About "+pack+" mm under the frame, more where the floor dips","",true);
-  m.hw(Math.ceil(W/2400),"Skirting board, "+B+" mm, 2.4 m length","Across the front of the base. Reuse the piece you take off, or match the existing profile","SKIRT");
-  m.warnings.push("Keeping the skirting raises everything onto a "+B+" mm levelled base, so usable height is "+B+" mm less than measured.");
+  if(!drw){
+    m.hw(Math.ceil(W/2400),"Skirting board, "+B+" mm, 2.4 m length","Across the front of the base. Reuse the piece you take off, or match the existing profile","SKIRT");
+    m.warnings.push("Keeping the skirting raises everything onto a "+B+" mm levelled base, so usable height is "+B+" mm less than measured.");
+    return;
+  }
+  var hb=B-38,Lr=[350,400,450,550].filter(function(x){return x<=Df-58}).pop()||300;
+  var bounds=[0].concat(ju.slice(1,ju.length-1)).concat([W]),list=[],skFront=o.keep&&B<=o.skh+5,fronts=[];
+  for(var i=0;i<ju.length-1;i++){
+    var a=ju[i]+19,b=ju[i+1]-19,cl=b-a,fx1=bounds[i]+(i?1.5:3),fx2=bounds[i+1]-(i<ju.length-2?1.5:3);
+    list.push({x1:fx1,x2:fx2,a:a,b:b,bw:cl-26,live:cl>=250});fronts.push({len:fx2-fx1,qty:1});
+  }
+  var live=list.filter(function(d){return d.live});
+  m.base.drawers={hb:hb,Lr:Lr,list:list,skFront:skFront,inner:hb-6,mat:o.mat};
+  live.forEach(function(d,k){
+    var id="Plinth drawer "+(k+1);
+    m.add("Plinth drawers",id+" side",2,o.mat,Lr,hb,"");
+    m.add("Plinth drawers",id+" front and back",2,o.mat,d.bw-36,hb,"Between the sides");
+    m.add("Plinth drawers",id+" base",1,"MDF6",d.bw,Lr,"Glued and pinned underneath");
+  });
+  if(!skFront)list.forEach(function(d,k){m.add("Plinth drawers",d.live?"Drawer front":"Fixed plinth front",1,"MDF18",d.x2-d.x1,B-6,d.live?"Screwed to the box from inside; push-to-open, no handle":"Narrow end opening, screwed to the joists")});
+  else m.hw(lengths(fronts,2400),"Skirting board, "+o.skh+" mm, 2.4 m length","Cut into the drawer fronts so they match the skirting on the walls","SKIRT");
+  m.hw(live.length*2,"Ball-bearing side-mount drawer runner, "+Lr+" mm","Sold in pairs; qty is single runners","RS"+Lr);
+  var lt=0;live.forEach(function(d){lt+=d.x2-d.x1>900?2:1});
+  m.hw(lt,"Heavy-duty push-to-open (touch) latch","Plinth drawers, two on fronts over 900 mm","LATCH");
+  m.warnings.push("The plinth shoe drawers raise everything onto a "+B+" mm levelled base, so usable height is "+B+" mm less than measured. Each drawer has about "+(hb-6)+" mm inside"+(hb-6<110?", fine for flat shoes and slippers; trainers need about 110 mm.":", enough for most shoes lying flat."));
 }
 function baseStage(m,lowWord){
-  var bs=m.base,W=bs.W,D=bs.D,B=m.B;
-  return {t:"Build the levelled base",steps:[
-    "Leave the skirting on the back and side walls where it is. If a length runs across the front, prise it off in one piece and keep it for the last stage.",
-    "From 38 × "+bs.stock+" mm timber cut 2 rails at "+R(W-40)+" mm and "+bs.ju.length+" cross joists at "+R(bs.Df-76)+" mm. Stand them on edge and screw through the rails into each joist end with two 5 × 100 screws. Centre the joists at these distances from the "+lowWord+" end of the rails: "+bs.ju.map(function(u){return u-20}).join(", ")+" mm.",
-    "Set the frame in place with its front face 18 mm behind the finished face, clear of the skirting behind and at each end.",
-    "Pack under the frame with shims until the top is level both ways and sits "+(B-18)+" mm above the floor at the floor's highest point (about "+bs.pack+" mm of packing there, more in the dips). Pack under every joist end so nothing rocks.",
+  var bs=m.base,W=bs.W,D=bs.D,B=m.B,dr=bs.drawers;
+  return {t:dr?"Build the levelled base for the shoe drawers":"Build the levelled base",steps:[
+    "Leave the skirting on the back and side walls where it is. If a length runs across the front, prise it off in one piece"+(dr&&dr.skFront?"; it can become the drawer fronts.":" and keep it for the last stage."),
+    dr?"From 38 × "+bs.stock+" mm timber cut 1 back rail at "+R(W-40)+" mm and "+bs.ju.length+" joists at "+R(bs.Df-38)+" mm. Stand them on edge and screw through the back rail into each joist end with two 5 × 100 screws. There is no front rail, so the drawers can slide out between the joists. Centre the joists at these distances from the "+lowWord+" end of the rail: "+bs.ju.map(function(u){return u-20}).join(", ")+" mm."
+      :"From 38 × "+bs.stock+" mm timber cut 2 rails at "+R(W-40)+" mm and "+bs.ju.length+" cross joists at "+R(bs.Df-76)+" mm. Stand them on edge and screw through the rails into each joist end with two 5 × 100 screws. Centre the joists at these distances from the "+lowWord+" end of the rails: "+bs.ju.map(function(u){return u-20}).join(", ")+" mm.",
+    "Set the frame in place with the joist fronts 18 mm behind the finished face, clear of the skirting behind and at each end.",
+    "Pack under the frame with shims until the top is level both ways and sits "+(B-18)+" mm above the floor at the floor's highest point (about "+bs.pack+" mm of packing there, more in the dips). Pack under every joist"+(dr?", front and back,":" end")+" so nothing rocks.",
+    dr?"Check every joist is parallel to its neighbours and square to the front; the drawer runners fix to them.":"",
     "Check for pipes and cables, then screw down through the frame and packers into the floor at about 600 mm centres.",
-    "Glue and screw the "+MAT[m.M.deck]+" deck, "+R(W-40)+" × "+R(D-38)+" mm, to the frame. Its top should finish level with the top of the "+B+" mm skirting. Everything from here on is built off this deck."]};
+    "Glue and screw the "+MAT[m.M.deck]+" deck, "+R(W-40)+" × "+R(D-38)+" mm, to the frame. Its top should finish "+B+" mm above the floor. Everything from here on is built off this deck."]};
+}
+function plinthStage(m){
+  var bs=m.base,dr=bs.drawers,B=m.B,groups={};
+  dr.list.forEach(function(d){var fw=R(d.x2-d.x1),k=(d.live?R(d.bw):0)+"|"+fw+"|"+d.live;(groups[k]=groups[k]||{d:d,fw:fw,q:0}).q++});
+  var card=Object.keys(groups).map(function(k){var g=groups[k],d=g.d;
+    return d.live?li(g.q+" ×","drawer: box "+R(d.bw)+" wide × "+dr.Lr+" deep × "+dr.hb+" high, front "+g.fw+" × "+(B-6)+(dr.skFront?" skirting":" MDF")):li(g.q+" ×","fixed front "+g.fw+" × "+(B-6)+(dr.skFront?" skirting":" MDF")+" at a narrow end")}).join("");
+  return {t:"Make and fit the plinth shoe drawers",steps:[
+    "Each opening between the joists takes one drawer, "+dr.Lr+" mm deep and "+dr.hb+" mm high, with about "+dr.inner+" mm inside for shoes. Build the boxes from "+MAT[dr.mat]+" with a 6 mm MDF base:",
+    "Glue and screw each box front and back between its sides, check the diagonals, then glue and pin the base underneath.",
+    "Screw the cabinet halves of the "+dr.Lr+" mm runners to the joist faces, level, centred "+R(18+10+dr.hb/2)+" mm below the top of the deck and 21 mm back from the joist fronts. Fix the drawer halves to the box sides and slide the boxes in.",
+    "Fix a push-to-open latch to a joist front behind each drawer, two on long drawers, so the drawer springs out when you tap the front.",
+    dr.skFront?"Cut the fronts from skirting board to the lengths on the card, trimmed along the bottom edge to "+(B-6)+" mm high so they clear the floor and the doors or fronts above. Fit them 3 mm apart, and screw them to the box fronts from inside with their bottom edge 3 mm above the floor. Butt or scribe the two outer ends to the skirting on the walls.":"Cut the fronts from 18 mm MDF, "+(B-6)+" mm high, 3 mm apart, and screw them to the box fronts from inside with their bottom edge 3 mm above the floor. Paint them to match the skirting.",
+    dr.list.some(function(d){return !d.live})?"Openings too narrow for a drawer get a fixed front screwed to the joists, so the line still looks continuous.":"",
+    "Leave the fronts off until the unit above is finished if you would rather keep them clean, but fit and test the boxes now while there is room."],
+    afterStep:{0:listCard(card)}};
+}
+function base3D(root,m,box,W,D,st,open,mt){
+  var bs=m.base,B=m.B,ft=B-18,dr=bs.drawers;
+  if(!dr)box(root,20,W-20,bs.pack,ft,D-56,D-18,mt.bat);
+  box(root,20,W-20,bs.pack,ft,20,58,mt.bat);
+  bs.ju.forEach(function(u){box(root,u-19,u+19,bs.pack,ft,58,dr?D-18:D-56,mt.bat)});
+  box(root,20,W-20,ft,B,20,D-18,mt.ply);
+  if(!dr){if(st>=3)box(root,0,W,0,B,D-18,D,mt.clad);return}
+  var mD=dr.mat==="MFC"?mt.white:mt.ply,y2=ft-10,y1=y2-dr.hb,z2=D-18,z1=z2-dr.Lr;
+  dr.list.forEach(function(d){
+    var g=new THREE.Group();if(d.live)g.position.z=open*dr.Lr*.85;root.add(g);
+    if(d.live&&st>=2){var c=(d.a+d.b)/2,x1=c-d.bw/2,x2=c+d.bw/2;
+      box(g,x1,x1+18,y1,y2,z1,z2,mD);box(g,x2-18,x2,y1,y2,z1,z2,mD);box(g,x1+18,x2-18,y1,y2,z2-18,z2,mD);box(g,x1+18,x2-18,y1,y2,z1,z1+18,mD);box(g,x1+18,x2-18,y1,y1+6,z1+18,z2-18,mt.front)}
+    if(st>=3)box(g,d.x1,d.x2,3,B-3,D-18,D,mt.clad);
+  });
+}
+function pdNote(p,id){
+  $("#"+id+"-plh").disabled=p.pd!=="drawers";
+  var el=$("#"+id+"-pdnote");
+  if(p.pd!=="drawers"){el.textContent="";return}
+  var keep=p.skirt==="keep",B=baseHeight(p),inner=B-44;
+  el.textContent="Tap the plinth and a drawer springs out. The base gets a drawer between each pair of support joists, with fronts 3 mm apart so it reads as one line. About "+inner+" mm inside: "+
+    (inner>=110?"room for most shoes lying flat, including trainers.":inner>=75?"fits flat shoes, sandals and slippers. Trainers need about 110 mm, so a "+(110+44)+" mm plinth.":"too shallow for most shoes; raise the plinth height.")+
+    (keep&&p.plh<p.skh?" The plinth can't be lower than your skirting, so it uses the skirting height.":keep&&B<=p.skh+5?" The fronts are cut from skirting board, so they match the skirting on the walls.":keep?" The plinth is taller than your skirting, so its fronts are 18 mm MDF painted to match.":"");
 }
 function finishHardware(m){
   var boards=0;m.parts.forEach(function(q){if(q.wid!=null&&q.mat!=="MDF6"&&q.mat!=="MDF12"&&q.mat!=="CLS")boards+=q.qty});
@@ -534,9 +631,9 @@ function summarise(models){
     });
     x.m.hardware.forEach(function(h){
       var k=h.item+"|"+h.buy,e=hw[k];
-      if(!e){e=hw[k]={item:h.item,buy:h.buy,q:0,once:h.once,note:h.note,units:[]};order.push(k)}
+      if(!e){e=hw[k]={item:h.item,buy:h.buy,q:0,once:h.once,note:h.note,notes:h.note?[h.note]:[],units:[]};order.push(k)}
       e.q=h.once?Math.max(e.q,h.q):e.q+h.q;
-      if(h.note&&e.note.split("; ").indexOf(h.note)<0)e.note=e.note?e.note+"; "+h.note:h.note;
+      if(h.note&&e.notes.indexOf(h.note)<0){e.notes.push(h.note);e.note=e.notes.join("; ")}
       if(x.name&&e.units.indexOf(x.name)<0)e.units.push(x.name);
     });
   });
@@ -571,7 +668,7 @@ function mk3(mt,X){
 
 /* =================== UNDER-STAIRS UNIT =================== */
 var US={type:"us",label:"Under-stairs unit",short:"Under-stairs",
-  DEF:{low:"left",hmin:300,hmax:2050,w:2000,d:850,bays:"auto",tall:"pullout",rail:70,skirt:"keep",skh:120,grade:"standard",mid:"fit",midh:900,dshelf:"yes",method:"inplace",runner:"side"},
+  DEF:{low:"left",hmin:300,hmax:2050,w:2000,d:850,bays:"auto",tall:"pullout",rail:70,skirt:"keep",skh:120,grade:"standard",mid:"fit",midh:900,dshelf:"yes",method:"inplace",runner:"side",pd:"none",plh:160},
   stages3d:["Frame","Carriages"],slider:"Pull out",
   titleA:"Front elevation",subA:"Fronts closed, viewed from the hall",titleB:"Plan view",subB:"From above, front at the bottom"};
 
@@ -585,7 +682,7 @@ US.normalise=function(x){
     rail:clamp(num(x.rail,D.rail),40,120),
     skirt:x.skirt==="keep"?"keep":"remove",skh:num(x.skh,D.skh),
     mid:x.mid==="none"?"none":"fit",midh:clamp(num(x.midh,D.midh),300,1500),dshelf:x.dshelf==="no"?"no":"yes",
-    method:x.method==="modular"?"modular":"inplace",grade:normGrade(x.grade),runner:x.runner==="bottom"?"bottom":"side"
+    method:x.method==="modular"?"modular":"inplace",grade:normGrade(x.grade),runner:x.runner==="bottom"?"bottom":"side",pd:x.pd==="drawers"?"drawers":"none",plh:clamp(num(x.plh,D.plh),100,300)
   };
 };
 US.size=function(p){return p.w+" w × "+p.hmin+"–"+p.hmax+" h × "+p.d+" d"};
@@ -594,23 +691,23 @@ US.cam=function(m){var p=m.p;return{x:p.w/2,y:p.hmax*.42,z:p.d/2,diag:Math.hypot
 
 US.fill=function(p){
   $("#us-low-"+p.low).checked=true;$("#us-sk-"+p.skirt).checked=true;
-  ["hmin","hmax","w","d","rail","skh","midh"].forEach(function(k){$("#us-"+k).value=p[k]});
-  ["bays","tall","dshelf","mid","method","grade","runner"].forEach(function(k){$("#us-"+k).value=p[k]});
+  ["hmin","hmax","w","d","rail","skh","midh","plh"].forEach(function(k){$("#us-"+k).value=p[k]});
+  ["bays","tall","dshelf","mid","method","grade","runner","pd"].forEach(function(k){$("#us-"+k).value=p[k]});
 };
 US.read=function(){
   return{low:$("#us-low-right").checked?"right":"left",hmin:numIn("us-hmin"),hmax:numIn("us-hmax"),w:numIn("us-w"),d:numIn("us-d"),
     bays:$("#us-bays").value,tall:$("#us-tall").value,rail:clamp(numIn("us-rail")||70,40,120),
     skirt:$("#us-sk-keep").checked?"keep":"remove",skh:numIn("us-skh"),grade:$("#us-grade").value,
-    mid:$("#us-mid").value,midh:clamp(numIn("us-midh")||900,300,1500),dshelf:$("#us-dshelf").value,method:$("#us-method").value,runner:$("#us-runner").value};
+    mid:$("#us-mid").value,midh:clamp(numIn("us-midh")||900,300,1500),dshelf:$("#us-dshelf").value,method:$("#us-method").value,runner:$("#us-runner").value,pd:$("#us-pd").value,plh:numIn("us-plh")};
 };
 US.notes=function(p){
   $("#lab-hmin").textContent="Min height ("+p.low+")";
   $("#lab-hmax").textContent="Max height ("+(p.low==="left"?"right":"left")+")";
   $("#us-skh").disabled=p.skirt!=="keep";$("#us-midh").disabled=p.mid==="none";$("#us-dshelf").disabled=p.tall!=="door";
-  $("#us-skirtnote").textContent=p.skirt==="keep"?"The unit sits on a levelled, battened base the height of the skirting, which also deals with an uneven floor. 120 mm is the common UK size; measure yours.":"The unit sits straight on the floor, so the floor needs to be sound and level and the skirting inside the opening comes off.";
+  $("#us-skirtnote").textContent=p.skirt!=="keep"&&p.pd==="drawers"?"The skirting inside the opening comes off, and the drawer plinth takes its place.":p.skirt==="keep"?"The unit sits on a levelled, battened base the height of the skirting, which also deals with an uneven floor. 120 mm is the common UK size; measure yours.":"The unit sits straight on the floor, so the floor needs to be sound and level and the skirting inside the opening comes off.";
   $("#us-runnernote").textContent=p.runner==="bottom"?"Each carriage rolls on a pair of heavy-duty runners screwed to the "+(p.skirt==="keep"?"deck":"floor")+" underneath it. Carriages are wider but sit about 40 mm higher, and tall ones still get a side runner at the top as a guide. B&Q does not list these runners; search for heavy-duty undermount under-stairs runners.":"Each carriage hangs on 53 mm heavy-duty runners screwed to the partitions either side. Uses the B&Q runners and needs about 13 mm each side.";
   $("#us-methodnote").textContent=p.method==="modular"?"Each bay is a self-contained carcass with its own two sides and a back. Build and test them in the workshop, carry them in, then screw them to each other, the floor and the walls.":"Partitions are fixed to the floor and stair underside one at a time, and neighbouring bays share a partition. Uses the least material but all the work happens on site.";
-  $("#us-gradenote").textContent=gradeNote(p.grade,"us");
+  $("#us-gradenote").textContent=gradeNote(p.grade,"us");pdNote(p,"us");
 };
 function gradeNote(g,type){
   return{premium:type==="wr"?"Birch ply throughout. Strongest and best looking, but more than a wardrobe needs; it suits heavy shelving or a clear-finished interior. The most expensive option.":"Strongest and best looking inside, with clean edges that hold screws well. The most expensive option.",
@@ -629,9 +726,8 @@ US.compute=function(p){
   if(!(p.w>=400)) m.errors.push("Bottom width needs to be at least 400 mm.");
   if(!(p.d>=350)) m.errors.push("Overall depth needs to be at least 350 mm to fit runners.");
   if(p.w>8000||p.hmax>4000||p.d>3000) m.errors.push("One of the sizes looks too large. Enter millimetres, e.g. 2000 for 2 metres.");
-  var B=p.skirt==="keep"?p.skh:0;
-  if(p.skirt==="keep"&&!(p.skh>=60&&p.skh<=300)) m.errors.push("Skirting height should be between 60 and 300 mm.");
-  else if(p.hmax-B<400) m.errors.push("With the "+B+" mm raised base there is under 400 mm of height left.");
+  var B=baseHeight(p);baseErrors(m,p);
+  if(!m.errors.length&&p.hmax-B<400) m.errors.push("With the "+B+" mm raised base there is under 400 mm of height left.");
   if(m.errors.length) return m;
 
   var T=18,G=3,RW=p.rail,FLOOR=B?3:10,TOPG=3,MINH=250,bottom=p.runner==="bottom",y0=bottom?55:15;
@@ -659,7 +755,8 @@ US.compute=function(p){
   Object.assign(m,{B:B,fw:B?"deck":"floor",T:T,G:G,RW:RW,FLOOR:FLOOR,TOPG:TOPG,s:s,th:th,cos:cos,h:h,u0:u0,n:n,cw:cw,Dp:Dp,L:L,parts_pos:[],modular:modular,pitch:pitch,DpS:DpS,y0:y0,bottom:bottom});
   var deg=(th*180/Math.PI).toFixed(1);
 
-  if(B){var ju=[];for(var j=0;j<=n;j++){ju.push(joint(j));if(j<n&&cw>500)ju.push(u0+j*pitch+T+cw/2)}if(u0>300)ju.push(u0/2);addBase(m,p.w,p.d,ju,B,M.deck)}
+  var drw=p.pd==="drawers";
+  if(B){var ju=[];for(var j=0;j<=n;j++){ju.push(joint(j));if(!drw&&j<n&&cw>500)ju.push(u0+j*pitch+T+cw/2)}if(u0>300)ju.push(u0/2);addBase(m,p.w,p.d,ju,B,{deck:M.deck,drawers:drw,keep:p.skirt==="keep",skh:p.skh,mat:M.drawer})}
   // fixed structure
   var panels=[],k;
   if(modular)for(k=0;k<n;k++){panels.push({u:u0+k*pitch,name:"B"+(k+1)+" low side",bay:"B"+(k+1),lab:"Module side, low"},{u:u0+k*pitch+T+cw,name:"B"+(k+1)+" high side",bay:"B"+(k+1),lab:"Module side, high"})}
@@ -761,7 +858,8 @@ US.drawA=function(m){
   var B=m.B,X=function(u){return p.low==="left"?u:W-u},Y=function(z){return H-B-z};
   var pts=function(a){return a.map(function(q){return X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)}).join(" ")};
   var zt=function(u){return m.h(u)-m.TOPG},RW=m.RW,rk=RW/m.cos,o="";
-  if(B)o+='<polygon class="s-front" points="'+pts([[0,-B],[W,-B],[W,0],[0,0]])+'"/><text class="t-lab" font-size="'+Math.min(fs,B*.6)+'" text-anchor="middle" x="'+W/2+'" y="'+(H-B/2+Math.min(fs,B*.6)*.35)+'">SKIRTING ON RAISED BASE, '+B+'</text>';
+  if(B&&m.base.drawers)m.base.drawers.list.forEach(function(d){o+='<polygon class="'+(d.live?"s-front":"s-infill")+'" points="'+pts([[d.x1,-B+3],[d.x2,-B+3],[d.x2,-3],[d.x1,-3]])+'"/>'});
+  else if(B)o+='<polygon class="s-front" points="'+pts([[0,-B],[W,-B],[W,0],[0,0]])+'"/><text class="t-lab" font-size="'+Math.min(fs,B*.6)+'" text-anchor="middle" x="'+W/2+'" y="'+(H-B/2+Math.min(fs,B*.6)*.35)+'">SKIRTING ON RAISED BASE, '+B+'</text>';
   if(m.u0>0)o+='<polygon class="s-infill" points="'+pts([[m.G,m.FLOOR],[m.u0-m.G/2,m.FLOOR],[m.u0-m.G/2,zt(m.u0-m.G/2)],[m.G,Math.max(m.FLOOR,zt(m.G))]])+'"/>';
   m.bays.forEach(function(b){
     o+='<polygon class="s-front" points="'+pts([[b.fa,m.FLOOR],[b.fb,m.FLOOR],[b.fb,zt(b.fb)],[b.fa,zt(b.fa)]])+'"/>';
@@ -835,6 +933,7 @@ US.guide=function(m){
     "Measuring from the "+p.low+" (low) wall, mark each "+(mod?"module":"partition")+" on that line and square the marks back to the rear wall:"],
     after:listCard(pos)+(m.u0>0?'<p class="tools">The first '+m.u0+" mm from the "+p.low+" wall is too low to use. It is closed with the fixed infill panel in the last stage.</p>":"")});
   if(B)stages.push(baseStage(m,p.low));
+  if(B&&m.base.drawers)stages.push(plinthStage(m));
   var splitTxt=m.split?"Each side panel is too deep for one 600 mm board, so make it from "+m.split+" pieces. Lay them face down on a flat floor, glue the long edges, join with 8 mm dowels or biscuits every 150 mm, clamp and leave overnight. Keep a factory edge at the front.":"";
   var mfcTxt=m.M.part==="MFC"?"Cut melamine board with a fine-tooth blade, scoring the cut line first to stop chipping, and iron white edging tape onto every cut edge that will show.":"";
   if(mod){
@@ -936,7 +1035,7 @@ US.guide=function(m){
     anyDoor?"For the door, bore "+m.bays[m.n-1].hinges+" hinge cups 35 mm wide and 12 mm deep in the back of the high stile, 100 mm from each end and evenly between. Fix the plates to "+m.bays[m.n-1].hi+" and adjust until the gaps are even.":"",
     "Fit the push-to-open latches to the "+(mod?"side":"partition")+" edges behind each front, adjusted so the front sits flush when closed and springs out about 30 mm when pressed.",
     m.u0>0?"Fix the two infill battens 18 mm back from the face, then glue and pin the infill panel to them, scribing it to the floor and rake.":"",
-    B?"Fix the skirting across the front of the base frame, top edge level with the deck: reuse the length you took off or a matching "+R(p.w)+" mm piece, and scribe or mitre it into the skirting on the adjoining walls. The fronts then close just above it.":"",
+    B&&m.base.drawers?"Check the plinth drawer fronts run in a straight line with even 3 mm gaps, and adjust the latches so each drawer springs out when you tap it.":B?"Fix the skirting across the front of the base frame, top edge level with the deck: reuse the length you took off or a matching "+R(p.w)+" mm piece, and scribe or mitre it into the skirting on the adjoining walls. The fronts then close just above it.":"",
     "Run a bead of decorator's caulk only on fixed joints, never between moving fronts. Paint the fronts"+(m.u0>0?" and infill":"")+" in two top coats."]});
   return stages;
 };
@@ -949,11 +1048,7 @@ US.build3D=function(m,ctx){
   poly(root,[[0,p.hmin],[W,p.hmax],[W,p.hmax+45],[0,p.hmin+45]],0,D,mt.glass);
   var st=ctx.stage,open=ctx.open,B=m.B,wh=m.M.part==="MFC";
   var mP=wh?mt.white:mt.ply,mS=m.M.shelf==="MFC"?mt.white:mt.ply,mR=m.M.rail==="MFC"?mt.white:mt.ply;
-  if(B){var bs=m.base,ft=B-18;
-    box(root,20,W-20,bs.pack,ft,D-56,D-18,mt.bat);box(root,20,W-20,bs.pack,ft,20,58,mt.bat);
-    bs.ju.forEach(function(u){box(root,u-19,u+19,bs.pack,ft,58,D-56,mt.bat)});
-    box(root,20,W-20,ft,B,20,D-18,mt.ply);
-    if(st>=3)box(root,0,W,0,B,D-18,D,mt.clad);
+  if(B){base3D(root,m,box,W,D,st,open,mt);
     var unit=new THREE.Group();unit.position.y=B;root.add(unit);root=unit}
   var z0=m.modular?6:0;
   m.parts_pos.forEach(function(pk){
@@ -1007,7 +1102,7 @@ US.build3D=function(m,ctx){
 var LAYOUT={long:"Long hanging",double:"Double hanging",shelves:"Shelves",drawers:"Drawers and hanging",shelvesdrawers:"Drawers and shelves"};
 var LAYOUT_ORDER=["long","shelvesdrawers","double","shelves","drawers"];
 var WR={type:"wr",label:"Built-in wardrobe",short:"Wardrobe",
-  DEF:{w:2400,h:2400,d:620,ht:"ceiling",th:2100,skirt:"keep",skh:120,grade:"mfc",method:"carcass",doors:"auto",open:"knob",mid:"none",midh:1000,rail:70,fill:50,runner:"side",layout:[]},
+  DEF:{w:2400,h:2400,d:620,ht:"ceiling",th:2100,skirt:"keep",skh:120,grade:"mfc",method:"carcass",doors:"auto",open:"knob",mid:"none",midh:1000,rail:70,fill:50,runner:"side",layout:[],pd:"none",plh:160},
   stages3d:["Carcasses","Inside"],slider:"Open doors",
   titleA:"Front elevation",subA:"Doors closed",titleB:"Inside view",subB:"Doors off, showing rails, shelves and drawers"};
 
@@ -1018,7 +1113,7 @@ WR.normalise=function(x){
     grade:x.grade==="budget"?"mdf":["mfc","mfcmdf","mdf","standard","premium"].indexOf(x.grade)>=0?x.grade:D.grade,method:x.method==="inplace"?"inplace":"carcass",
     doors:(x.doors==="auto"||!(Number(x.doors)>=1&&Number(x.doors)<=12))?"auto":String(R(Number(x.doors))),
     open:x.open==="push"?"push":"knob",mid:x.mid==="fit"?"fit":"none",midh:clamp(num(x.midh,D.midh),300,1800),
-    rail:clamp(num(x.rail,D.rail),40,120),fill:clamp(num(x.fill,D.fill),0,150),runner:x.runner==="bottom"?"bottom":"side",
+    rail:clamp(num(x.rail,D.rail),40,120),fill:clamp(num(x.fill,D.fill),0,150),runner:x.runner==="bottom"?"bottom":"side",pd:x.pd==="drawers"?"drawers":"none",plh:clamp(num(x.plh,D.plh),100,300),
     layout:(Array.isArray(x.layout)?x.layout:[]).slice(0,12).map(function(v){return LAYOUT[v]?v:"long"})};
 };
 WR.size=function(p){return p.w+" w × "+p.h+" h × "+p.d+" d"};
@@ -1027,24 +1122,24 @@ WR.cam=function(m){var p=m.p;return{x:p.w/2,y:p.h*.45,z:p.d/2,diag:Math.hypot(p.
 
 WR.fill=function(p){
   $("#wr-sk-"+p.skirt).checked=true;
-  ["w","h","d","th","skh","midh","rail","fill"].forEach(function(k){$("#wr-"+k).value=p[k]});
-  ["ht","doors","open","mid","method","grade","runner"].forEach(function(k){$("#wr-"+k).value=p[k]});
+  ["w","h","d","th","skh","midh","rail","fill","plh"].forEach(function(k){$("#wr-"+k).value=p[k]});
+  ["ht","doors","open","mid","method","grade","runner","pd"].forEach(function(k){$("#wr-"+k).value=p[k]});
   $("#wr-layout").innerHTML="";
 };
 WR.read=function(){
   return{w:numIn("wr-w"),h:numIn("wr-h"),d:numIn("wr-d"),ht:$("#wr-ht").value,th:numIn("wr-th"),skirt:$("#wr-sk-keep").checked?"keep":"remove",skh:numIn("wr-skh"),
     grade:$("#wr-grade").value,method:$("#wr-method").value,doors:$("#wr-doors").value,open:$("#wr-open").value,
     mid:$("#wr-mid").value,midh:clamp(numIn("wr-midh")||1000,300,1800),rail:clamp(numIn("wr-rail")||70,40,120),
-    fill:clamp(isNaN(numIn("wr-fill"))?50:numIn("wr-fill"),0,150),runner:$("#wr-runner").value,
+    fill:clamp(isNaN(numIn("wr-fill"))?50:numIn("wr-fill"),0,150),runner:$("#wr-runner").value,pd:$("#wr-pd").value,plh:numIn("wr-plh"),
     layout:$$("#wr-layout select").map(function(s){return s.value})};
 };
 WR.notes=function(p){
   $("#wr-skh").disabled=p.skirt!=="keep";$("#wr-th").disabled=p.ht!=="set";
   $("#wr-htnote").textContent=p.ht==="full"?"Doors run in one piece from the plinth to a 30 mm scribed filler under the ceiling. Doors are cut from 2440 mm sheets, so this works for ceilings up to "+(2440+33+(p.skirt==="keep"?p.skh+3:10))+" mm; above that it falls back to top cupboards.":p.ht==="set"?"The wardrobe stops at the height you set, with a finished top panel and open space above. Good for sloping or very high ceilings, or a lower look.":"Fills to a 30 mm scribed filler under the ceiling. Ceilings over about 2.4 m get a row of top cupboards with their own short doors.";$("#wr-midh").disabled=p.mid==="none";
-  $("#wr-skirtnote").textContent=p.skirt==="keep"?"The carcasses sit on a levelled, battened base the height of the skirting, and the skirting runs across the front as the plinth. This also deals with an uneven floor.":"The carcasses stand straight on the floor, so it needs to be sound and level, and the skirting along the back wall comes off.";
+  $("#wr-skirtnote").textContent=p.skirt!=="keep"&&p.pd==="drawers"?"The skirting along the back wall comes off, and the drawer plinth takes its place across the front.":p.skirt==="keep"?"The carcasses sit on a levelled, battened base the height of the skirting, and the skirting runs across the front as the plinth. This also deals with an uneven floor.":"The carcasses stand straight on the floor, so it needs to be sound and level, and the skirting along the back wall comes off.";
   $("#wr-runnernote").textContent=p.runner==="bottom"?"Concealed runners under each drawer, soft-close. Drawer sides must be 16 to 19 mm thick, which the 18 mm boards are.":"Ball-bearing runners on the sides of each drawer. Cheapest and easy to fit; the runners show when a drawer is open.";
   $("#wr-methodnote").textContent=p.method==="inplace"?"Partitions are fixed to the floor and wall with battens, and the painted wall is the back. Least material, but every section is built in the room.":"Each section is a box with its own sides, top, bottom and back, built in the workshop, carried in and screwed together. Easier to get square and to move later.";
-  $("#wr-gradenote").textContent=gradeNote(p.grade,"wr");
+  $("#wr-gradenote").textContent=gradeNote(p.grade,"wr");pdNote(p,"wr");
 };
 WR.after=function(m){
   var box=$("#wr-layout"),sel=box.querySelectorAll("select");
@@ -1074,8 +1169,7 @@ WR.compute=function(p){
   if(!(p.h>=1500))m.errors.push("Height needs to be at least 1500 mm for a wardrobe.");
   if(!(p.d>=400))m.errors.push("Depth needs to be at least 400 mm.");
   if(p.w>8000||p.h>4000||p.d>1500)m.errors.push("One of the sizes looks too large. Enter millimetres, e.g. 2400 for 2.4 metres.");
-  var B=p.skirt==="keep"?p.skh:0;
-  if(p.skirt==="keep"&&!(p.skh>=60&&p.skh<=300))m.errors.push("Skirting height should be between 60 and 300 mm.");
+  var B=baseHeight(p);baseErrors(m,p);
   if(m.errors.length)return m;
   var mode=p.ht,setTop=mode==="set";
   if(setTop&&!(p.th>=1500))m.errors.push("Set a wardrobe height of at least 1500 mm.");
@@ -1103,7 +1197,7 @@ WR.compute=function(p){
   if(M.part==="MFC"&&Dc-back>600){m.split=Math.ceil((Dc-back)/600);m.warnings.push("The sides are deeper than one 600 mm furniture board, so each is joined from "+m.split+" boards.")}
   var pl=[];for(var j=0;j<=s;j++)pl.push(j===0?bnd[0]:j===s?bnd[s]-T:bnd[j]-T/2);
   Object.assign(m,{B:B,T:T,G:G,TF:TF,RW:RW,fill:fill,FL:FL,carcass:carcass,Hc:Hc,Hm:Hm,Ht:Ht,U:U,nd:nd,dw:dw,s:s,bnd:bnd,Dc:Dc,back:back,sd:sd,pl:pl,MH:p.midh,zb:B+T,zt:B+Hm-T});
-  if(B)addBase(m,p.w,p.d,bnd,B,M.deck);
+  if(B)addBase(m,p.w,p.d,bnd,B,{deck:M.deck,drawers:p.pd==="drawers",keep:p.skirt==="keep",skh:p.skh,mat:M.drawer});
 
   var SD=Dc-back;
   function side(bay,name,qty,height,note){
@@ -1226,7 +1320,8 @@ function doorSvg(d,RW,MH,Y,push){
 WR.drawA=function(m){
   var p=m.p,W=p.w,H=p.h,fs=Math.max(W,H)*.03,pad=fs*3.6,Y=function(z){return H-z},o="";
   function r(x1,x2,y1,y2,c){return '<rect class="'+c+'" x="'+x1+'" y="'+Y(y2)+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'"/>'}
-  if(m.B)o+=r(0,W,0,m.B,"s-front")+'<text class="t-lab" font-size="'+Math.min(fs,m.B*.6)+'" text-anchor="middle" x="'+W/2+'" y="'+(Y(m.B/2)+Math.min(fs,m.B*.6)*.35)+'">SKIRTING AS PLINTH, '+m.B+'</text>';
+  if(m.B&&m.base.drawers)m.base.drawers.list.forEach(function(d){o+=r(d.x1,d.x2,3,m.B-3,d.live?"s-front":"s-infill")});
+  else if(m.B)o+=r(0,W,0,m.B,"s-front")+'<text class="t-lab" font-size="'+Math.min(fs,m.B*.6)+'" text-anchor="middle" x="'+W/2+'" y="'+(Y(m.B/2)+Math.min(fs,m.B*.6)*.35)+'">SKIRTING AS PLINTH, '+m.B+'</text>';
   if(m.fill>0)o+=r(0,m.fill,m.B,m.B+m.Hc,"s-infill")+r(W-m.fill,W,m.B,m.B+m.Hc,"s-infill");
   o+=m.setTop?r(0,W,m.B+m.Hc,m.B+m.Hc+m.T,"s-front"):r(0,W,m.B+m.Hc,H,"s-infill");
   m.doors.forEach(function(d){o+=doorSvg(d,m.RW,m.MH,Y,p.open==="push")});
@@ -1243,6 +1338,7 @@ WR.drawB=function(m){
   var p=m.p,W=p.w,H=p.h,fs=Math.max(W,H)*.03,pad=fs*3.6,Y=function(z){return H-z},o="",T=m.T,B=m.B;
   function r(x1,x2,y1,y2,c){return x2>x1&&y2>y1?'<rect class="'+c+'" x="'+x1+'" y="'+Y(y2)+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'"/>':""}
   if(B)o+=r(0,W,0,B,"s-infill");
+  if(B&&m.base.drawers){var dd=m.base.drawers;dd.list.forEach(function(d){if(d.live)o+=r((d.a+d.b)/2-d.bw/2,(d.a+d.b)/2+d.bw/2,B-28-dd.hb,B-28,"s-car")})}
   m.secs.forEach(function(sc){
     o+=r(sc.a,sc.b,m.zb,m.zt,"s-inner");
     if(m.Ht)o+=r(sc.a,sc.b,B+m.Hm+T,B+m.Hc-T,"s-inner");
@@ -1284,6 +1380,7 @@ WR.guide=function(m){
     "Mark the sections on the "+fl+" and the back wall, measured from the left wall:"],
     afterStep:{3:listCard(m.secs.map(function(sc){return li(sc.id,"from "+R(sc.x1)+" to "+R(sc.x2)+" mm, "+sc.nd+" door"+(sc.nd>1?"s":"")+", "+LAYOUT[sc.lt].toLowerCase())}).join(""))}});
   if(B)st.push(baseStage(m,"left"));
+  if(B&&m.base.drawers)st.push(plinthStage(m));
   var mfc=m.M.part==="MFC"?"Cut furniture board with a fine-tooth blade, scoring the line first to stop chipping, and iron white edging tape onto every cut edge that will show.":"";
   var pinTxt=m.secs.some(function(sc){return sc.inn.shelves.some(function(q){return !q.fixed})})?"Before assembly, drill 5 mm shelf-pin holes 12 mm deep in the sides of sections with adjustable shelves: two rows, 60 mm in from the front and back edges, every 32 mm.":"";
   if(car){
@@ -1351,7 +1448,7 @@ WR.guide=function(m){
     "Bore 35 mm hinge cups 12 mm deep in the back of each door, 22 mm in from the hinge edge, 100 mm from the top and bottom and evenly between. Tall doors need four or five hinges; the cards give the number.",
     "Fix the hinge plates to the "+(car?"carcass sides":"partitions")+", hang the doors and adjust the hinges until every gap is 3 mm and the faces are flush.",
     push?"Fit a push-to-open latch behind each door near the opening edge, two on tall doors, adjusted so the door springs open about 30 mm.":"Fit the knobs on the opening edge, 1000 mm above the floor on the main doors and 60 mm up from the bottom on top box doors.",
-    B?"Fix the skirting across the front of the base, top edge level with the deck, and scribe or mitre it into the skirting on the side walls.":"",
+    B&&m.base.drawers?"Check the plinth drawer fronts run in a straight line with even 3 mm gaps, and adjust the latches so each drawer springs out when you tap it.":B?"Fix the skirting across the front of the base, top edge level with the deck, and scribe or mitre it into the skirting on the side walls.":"",
     "Caulk the joints between fillers, walls and ceiling, never between doors. Paint the doors and fillers in two top coats."]});
   return st;
 };
@@ -1362,11 +1459,7 @@ WR.build3D=function(m,ctx){
   var st=ctx.stage,open=ctx.open,mP=m.M.part==="MFC"?mt.white:mt.ply,mS=m.M.shelf==="MFC"?mt.white:mt.ply,mD=m.M.drawer==="MFC"?mt.white:mt.ply;
   box(root,-150,W+150,-20,0,-20,D+900,mt.floor);
   box(root,-30,0,0,H,0,D+60,mt.glass);box(root,W,W+30,0,H,0,D+60,mt.glass);box(root,-30,W+30,H,H+30,0,D+60,mt.glass);
-  if(B){var bs=m.base,ft=B-18;
-    box(root,20,W-20,bs.pack,ft,D-56,D-18,mt.bat);box(root,20,W-20,bs.pack,ft,20,58,mt.bat);
-    bs.ju.forEach(function(u){box(root,u-19,u+19,bs.pack,ft,58,D-56,mt.bat)});
-    box(root,20,W-20,ft,B,20,D-18,mt.ply);
-    if(st>=3)box(root,0,W,0,B,D-18,D,mt.clad)}
+  if(B)base3D(root,m,box,W,D,st,open,mt);
   var Dc=m.Dc,bk=m.back,Hm=m.Hm,Ht=m.Ht;
   m.secs.forEach(function(sc){
     if(m.carcass){

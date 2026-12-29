@@ -16,6 +16,7 @@ Enter which side is low, the min and max height, bottom width and overall depth.
 |---|---|
 | Drawer runners | Side-mounted on the partitions, or bottom-mounted on the floor (tall carriages get a side-mounted top guide) |
 | Existing skirting | Keep (unit sits on a levelled, battened base the height of the skirting) or remove |
+| Plinth shoe drawers | None, or push-to-open drawers in the base: tap the skirting line and a drawer springs out |
 | Build method | Built in place, or prebuilt modules screwed in on site |
 | Build grade | Premium birch ply, standard hardwood ply, budget MR MDF, or white melamine furniture board |
 | Bays | Auto or 1 to 8 |
@@ -35,10 +36,15 @@ Enter the wall-to-wall width, floor-to-ceiling height and depth. Options:
 | Drawer runners | Side-mounted ball-bearing or bottom-mounted undermount |
 | Build method | Prebuilt carcasses, or built in place using the wall as the back |
 | Existing skirting | Keep (the skirting becomes the plinth on a levelled base) or remove |
+| Plinth shoe drawers | None, or push-to-open drawers in the plinth, one per section |
 | Build grade | White furniture board (MFC) throughout (default), MFC carcasses with MR MDF shelves and drawers, MR MDF throughout, hardwood ply, or birch ply |
 | Design options | End filler width, shaker mid rail and height, rail width |
 
 With top cupboards, ceilings over about 2.4 m get a row of short cupboards above the main carcasses. Full-height doors are cut from 2440 mm sheets, so above that height the planner falls back to top cupboards.
+
+## Plinth shoe drawers
+
+Both unit types can have push-to-open drawers in the levelled base. They sit between the base's support joists, one under each bay or section, because a joist has to carry each partition or carcass side above. The fronts are 3 mm apart so the plinth reads as one line. At skirting height the fronts are cut from skirting board; a taller plinth (160 mm by default, about 116 mm inside, enough for trainers) gets painted MDF fronts.
 
 ## What each unit gives you
 
